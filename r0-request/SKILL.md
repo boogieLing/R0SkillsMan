@@ -54,6 +54,7 @@ description: 把自然语言需求转换为结构化提示词 DSL，并尽量贴
 
 ## 执行流程
 1. 读取用户原始需求，提炼下列信息：
+- `DSL_TITLE`
 - `PROJECT_NAME`
 - `PROJECT_GOAL`
 - `SUCCESS_CRITERIA`
@@ -64,6 +65,8 @@ description: 把自然语言需求转换为结构化提示词 DSL，并尽量贴
 - `TASK_DAG`
 - `KNOWN_ISSUES`
 2. 打开 [references/prompt-dsl-template.md](references/prompt-dsl-template.md)，按原章节顺序填充。
+- 模板首行 `SYSTEM: <<DSL_TITLE>>` 必须替换为本次 DSL 的实际标题；禁止复用模板版本号当标题。
+- `DSL_TITLE` 默认与落盘使用的 `--title` 完全一致；除非用户明确指定，否则不要生成第二套命名。
 3. 对未提供的信息执行最小闭包补全：
 - 只补维持模板可执行所必需的信息。
 - 用一句话说明假设，不展开长篇解释。
@@ -97,6 +100,7 @@ python3 r0-request/scripts/save_request_doc.py \
 ```
 
 将完整结果从标准输入写入文档。
+- `--title` 必须与 DSL 正文第一行 `SYSTEM: <标题>` 保持一致。
 9. 落盘后立刻校验：
 
 ```bash
@@ -130,6 +134,7 @@ python3 r0-request/scripts/validate_request_doc.py "<文档路径>"
 - `slug` 由标题生成；标题缺失时使用 `untitled`。
 - 文档头部必须包含 frontmatter，至少包括：`title`、`created_at`、`source_request`、`template_version`。
 - 文档内容直接保存最终回复中的结构化结果，避免再写第二份摘要。
+- `title` 用于声明这份 DSL 的主题；模板版本只保留在 `template_version`，不得占用 DSL 正文标题位。
 
 ## Git Hygiene
 - 执行前先自动迁移历史目录：

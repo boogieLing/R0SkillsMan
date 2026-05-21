@@ -16,12 +16,15 @@ import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Iterable, List, Tuple
+from typing import Dict, Iterable, List, Set, Tuple
 
 from shared_contract_checks import validate_skill_contract
 
 GEN_OPENAI_YAML = (Path.home() / ".codex/skills/.system/skill-creator/scripts/generate_openai_yaml.py")
 QUICK_VALIDATE = (Path.home() / ".codex/skills/.system/skill-creator/scripts/quick_validate.py")
+ALLOWED_FRONTMATTER_KEYS = {"name", "description", "license", "allowed-tools", "metadata"}
+MAX_SKILL_NAME_LENGTH = 64
+VALIDATION_FALLBACK_NOTES: Set[str] = set()
 
 
 @dataclass
@@ -86,6 +89,48 @@ def read_frontmatter(skill_md: Path) -> Dict[str, str]:
     return data
 
 
+def fallback_quick_validate(skill_dir: Path) -> Tuple[bool, str]:
+    skill_md = skill_dir / "SKILL.md"
+    try:
+        frontmatter = read_frontmatter(skill_md)
+    except Exception as exc:
+        return False, f"frontmatter 校验失败: {exc}"
+
+    unexpected_keys = set(frontmatter.keys()) - ALLOWED_FRONTMATTER_KEYS
+    if unexpected_keys:
+        allowed = ", ".join(sorted(ALLOWED_FRONTMATTER_KEYS))
+        unexpected = ", ".join(sorted(unexpected_keys))
+        return (
+            False,
+            f"Unexpected key(s) in SKILL.md frontmatter: {unexpected}. Allowed properties are: {allowed}",
+        )
+
+    if "name" not in frontmatter:
+        return False, "Missing 'name' in frontmatter"
+    if "description" not in frontmatter:
+        return False, "Missing 'description' in frontmatter"
+
+    name = frontmatter.get("name", "")
+    if not re.match(r"^[a-z0-9-]+$", name):
+        return False, f"Name '{name}' should be hyphen-case (lowercase letters, digits, and hyphens only)"
+    if name.startswith("-") or name.endswith("-") or "--" in name:
+        return False, f"Name '{name}' cannot start/end with hyphen or contain consecutive hyphens"
+    if len(name) > MAX_SKILL_NAME_LENGTH:
+        return False, f"Name is too long ({len(name)} characters). Maximum is {MAX_SKILL_NAME_LENGTH} characters."
+
+    description = frontmatter.get("description", "")
+    if "<" in description or ">" in description:
+        return False, "Description cannot contain angle brackets (< or >)"
+    if len(description) > 1024:
+        return False, f"Description is too long ({len(description)} characters). Maximum is 1024 characters."
+
+    return True, "Skill is valid! (builtin fallback)"
+
+
+def should_use_builtin_validator(output: str) -> bool:
+    return "ModuleNotFoundError: No module named 'yaml'" in output or 'ModuleNotFoundError: No module named "yaml"' in output
+
+
 def generate_openai_yaml(skill_dir: Path, skill_name: str, dry_run: bool) -> Tuple[bool, str]:
     default_prompt = f"使用 ${skill_name} 执行当前任务，并按技能规范输出中文结构化结果。"
     cmd = [
@@ -109,7 +154,17 @@ def quick_validate(skill_dir: Path) -> Tuple[bool, str]:
     cmd = ["python3", str(QUICK_VALIDATE), str(skill_dir)]
     completed = subprocess.run(cmd, capture_output=True, text=True)
     output = completed.stdout.strip() or completed.stderr.strip() or "无输出"
-    return completed.returncode == 0, output
+    if completed.returncode == 0:
+        return True, output
+
+    if should_use_builtin_validator(output):
+        VALIDATION_FALLBACK_NOTES.add("quick_validate.py 缺少 PyYAML，已回退到内建 frontmatter 校验")
+        ok, fallback_output = fallback_quick_validate(skill_dir)
+        if ok:
+            return True, fallback_output
+        return False, f"{fallback_output} [fallback after missing PyYAML]"
+
+    return False, output
 
 
 def read_openai_interface(openai_yaml: Path) -> Dict[str, str]:
@@ -250,6 +305,10 @@ def main() -> int:
     print(
         f"updated={len(updated)}, no_change={len(no_change)}, flagged={len(flagged)}"
     )
+    if VALIDATION_FALLBACK_NOTES:
+        print("\nValidation Notes:")
+        for note in sorted(VALIDATION_FALLBACK_NOTES):
+            print(f"- {note}")
     return 0 if not flagged else 2
 
 

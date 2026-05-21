@@ -207,13 +207,15 @@ Default roots:
 
 Command patterns:
 - Dry run: `python3 r0-skill-man/scripts/sync_r0_skills.py --dry-run`
+- Preferred source dry run: `python3 r0-skill-man/scripts/sync_r0_skills.py --dry-run --source-root .`
 - Apply sync: `python3 r0-skill-man/scripts/sync_r0_skills.py`
 - Apply + prune extra files: `python3 r0-skill-man/scripts/sync_r0_skills.py --prune`
 
 Sync policy:
 - Discover skills by prefix + `SKILL.md`.
-- Use newest copy as source of truth per skill.
+- When mirrors or worktrees coexist, prefer an explicit trusted `--source-root`; only fall back to newest mtime when no preferred root matches.
 - Propagate source to other roots.
+- `--dry-run` should still surface dirty target worktrees as warnings; apply mode must block them unless explicitly overridden.
 - Do not delete unless `--prune` is explicitly set.
 
 ## Auto Evolution Commands

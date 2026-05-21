@@ -3,8 +3,9 @@
 
 Policy:
 - Discover skills by directory name prefix + SKILL.md presence.
-- For each skill, pick the newest copy (latest file mtime in tree) as source of truth.
+- When --source-root is provided, prefer matching roots before falling back to latest tree mtime.
 - Sync source -> all other roots.
+- Apply mode refuses to write into dirty git targets unless --allow-dirty-targets is set.
 - Optional prune removes files only when --prune is set.
 """
 
@@ -13,9 +14,10 @@ from __future__ import annotations
 import argparse
 import filecmp
 import shutil
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Iterable, List, Set, Tuple
+from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 IGNORE_NAMES = {".DS_Store", "Thumbs.db", "__pycache__"}
 AUXILIARY_PATHS = ("shared", "scripts", ".gitignore")
@@ -43,6 +45,20 @@ class SyncStats:
         self.deleted_dirs += other.deleted_dirs
         self.target_only_files += other.target_only_files
         self.target_only_dirs += other.target_only_dirs
+
+
+@dataclass(frozen=True)
+class SyncTarget:
+    label: str
+    source: Path
+    target: Path
+
+
+@dataclass(frozen=True)
+class DirtyTargetFinding:
+    label: str
+    target: Path
+    changes: Tuple[str, ...]
 
 
 def expand_roots(roots: Iterable[str]) -> List[Path]:
@@ -91,6 +107,19 @@ def latest_tree_mtime(path: Path) -> float:
         except FileNotFoundError:
             continue
     return latest
+
+
+def path_belongs_to_root(path: Path, root: Path) -> bool:
+    resolved_path = path.resolve()
+    return resolved_path == root or root in resolved_path.parents
+
+
+def select_source(paths: List[Path], preferred_roots: List[Path]) -> Tuple[Path, str]:
+    for preferred_root in preferred_roots:
+        candidates = [path for path in paths if path_belongs_to_root(path, preferred_root)]
+        if candidates:
+            return max(candidates, key=latest_tree_mtime), f"preferred-root={preferred_root}"
+    return max(paths, key=latest_tree_mtime), "latest-mtime"
 
 
 def should_copy(src: Path, dst: Path) -> bool:
@@ -183,14 +212,134 @@ def format_stats(stats: SyncStats) -> str:
     )
 
 
-def sync_auxiliary_path(path_name: str, roots: List[Path], dry_run: bool, prune: bool) -> SyncStats:
+def detect_git_repo_root(path: Path) -> Optional[Path]:
+    probe = path if path.exists() else path.parent
+    completed = subprocess.run(
+        ["git", "-C", str(probe), "rev-parse", "--show-toplevel"],
+        capture_output=True,
+        text=True,
+    )
+    if completed.returncode != 0:
+        return None
+    repo_root = completed.stdout.strip()
+    return Path(repo_root).resolve() if repo_root else None
+
+
+def target_local_changes(path: Path) -> List[str]:
+    repo_root = detect_git_repo_root(path)
+    if repo_root is None or not path.exists():
+        return []
+
+    try:
+        rel_path = path.resolve().relative_to(repo_root)
+    except ValueError:
+        return [f"[scope-error] {path} is outside repo root {repo_root}"]
+
+    completed = subprocess.run(
+        ["git", "-C", str(repo_root), "status", "--short", "--untracked-files=all", "--", str(rel_path)],
+        capture_output=True,
+        text=True,
+    )
+    if completed.returncode != 0:
+        message = completed.stderr.strip() or completed.stdout.strip() or "unknown error"
+        return [f"[git-status-error] {repo_root}: {message}"]
+    return [line for line in completed.stdout.splitlines() if line.strip()]
+
+
+def build_sync_targets(
+    skills: Dict[str, List[Path]],
+    roots: List[Path],
+    preferred_roots: List[Path],
+) -> List[SyncTarget]:
+    targets: List[SyncTarget] = []
+    for skill_name in sorted(skills):
+        copies = skills[skill_name]
+        source, _ = select_source(copies, preferred_roots)
+        seen_targets: Set[Path] = set()
+        for root in roots:
+            target = (root / skill_name).resolve()
+            if target == source or target in seen_targets:
+                continue
+            seen_targets.add(target)
+            targets.append(SyncTarget(label=skill_name, source=source, target=target))
+
+    for aux_path in AUXILIARY_PATHS:
+        existing = [root / aux_path for root in roots if (root / aux_path).exists()]
+        if not existing:
+            continue
+        source, _ = select_source(existing, preferred_roots)
+        seen_targets: Set[Path] = set()
+        for target in existing:
+            resolved = target.resolve()
+            if resolved == source or resolved in seen_targets:
+                continue
+            seen_targets.add(resolved)
+            targets.append(SyncTarget(label=aux_path, source=source, target=resolved))
+
+    return targets
+
+
+def collect_dirty_targets(targets: List[SyncTarget]) -> List[DirtyTargetFinding]:
+    findings: List[DirtyTargetFinding] = []
+    for item in targets:
+        changes = target_local_changes(item.target)
+        if not changes:
+            continue
+        findings.append(
+            DirtyTargetFinding(
+                label=item.label,
+                target=item.target,
+                changes=tuple(changes),
+            )
+        )
+    return findings
+
+
+def print_dirty_target_findings(findings: List[DirtyTargetFinding], *, dry_run: bool) -> None:
+    heading = (
+        "Dirty target preflight (informational during dry-run; apply mode will block by default):"
+        if dry_run
+        else "Detected local changes in sync targets; apply mode would risk overwriting an active worktree:"
+    )
+    print(heading)
+    for finding in findings:
+        print(f"{finding.label}: target={finding.target}")
+        for line in finding.changes:
+            print(f"  {line}")
+
+
+def preflight_dirty_targets(
+    targets: List[SyncTarget], allow_dirty_targets: bool, *, dry_run: bool
+) -> None:
+    findings = collect_dirty_targets(targets)
+    if not findings:
+        return
+
+    print_dirty_target_findings(findings, dry_run=dry_run)
+
+    if dry_run:
+        return
+
+    if not allow_dirty_targets:
+        raise SystemExit("Refusing to sync into dirty targets. Re-run with --allow-dirty-targets only after manual review.")
+
+    print("[WARN] --allow-dirty-targets enabled; continuing despite dirty target paths.")
+
+
+def sync_auxiliary_path(
+    path_name: str,
+    roots: List[Path],
+    preferred_roots: List[Path],
+    dry_run: bool,
+    prune: bool,
+) -> SyncStats:
     existing = [root / path_name for root in roots if (root / path_name).exists()]
     stats = SyncStats()
     if not existing:
         return stats
 
-    source = max(existing, key=latest_tree_mtime)
-    print(f"\n[{path_name}] source={source}")
+    source, source_reason = select_source(existing, preferred_roots)
+    print(f"\n[{path_name}] source={source} ({source_reason})")
     seen_targets: Set[Path] = set()
     for target in existing:
         target = target.resolve()
@@ -263,9 +412,21 @@ def main() -> int:
         action="store_true",
         help="Plan changes without writing files.",
     )
+    parser.add_argument(
+        "--source-root",
+        action="append",
+        default=[],
+        help="Preferred source root(s), in priority order, before falling back to newest mtime.",
+    )
+    parser.add_argument(
+        "--allow-dirty-targets",
+        action="store_true",
+        help="Allow syncing into target paths that already have local git changes.",
+    )
     args = parser.parse_args()
 
     roots = expand_roots(args.roots)
+    preferred_roots = expand_roots(args.source_root)
     for root in roots:
         if not args.dry_run:
             root.mkdir(parents=True, exist_ok=True)
@@ -278,12 +439,21 @@ def main() -> int:
     overall = SyncStats()
     print(f"Mode: {'dry-run' if args.dry_run else 'apply'}")
     print(f"Roots: {', '.join(str(r) for r in roots)}")
+    if preferred_roots:
+        print(f"Preferred source roots: {', '.join(str(r) for r in preferred_roots)}")
     print(f"Skills matched: {len(skills)}")
+
+    sync_targets = build_sync_targets(skills, roots, preferred_roots)
+    preflight_dirty_targets(
+        sync_targets,
+        allow_dirty_targets=args.allow_dirty_targets,
+        dry_run=args.dry_run,
+    )
 
     for skill_name in sorted(skills):
         copies = skills[skill_name]
-        source = max(copies, key=latest_tree_mtime)
-        print(f"\n[{skill_name}] source={source}")
+        source, source_reason = select_source(copies, preferred_roots)
+        print(f"\n[{skill_name}] source={source} ({source_reason})")
 
         per_skill = SyncStats()
         seen_targets: Set[Path] = set()
@@ -323,7 +493,15 @@ def main() -> int:
         overall.merge(per_skill)
 
     for aux_path in AUXILIARY_PATHS:
-        overall.merge(sync_auxiliary_path(aux_path, roots, dry_run=args.dry_run, prune=args.prune))
+        overall.merge(
+            sync_auxiliary_path(
+                aux_path,
+                roots,
+                preferred_roots,
+                dry_run=args.dry_run,
+                prune=args.prune,
+            )
+        )
 
     print("\nSummary:")
     print(format_stats(overall))
