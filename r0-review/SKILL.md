@@ -74,8 +74,36 @@ WORKFLOW
 bash scripts/r0-review_baseline.sh --mode quick
 ```
 
-5. Use `--mode full` only when the change is wide enough to justify a broader scan.
-6. Summarize findings with file references and concrete failure modes.
+5. Baseline generation now includes AST-assisted review context:
+   - `ast_context.json`
+   - `ast_context.md`
+   - Python files are mapped with real `ast` line ranges, functions, classes, calls, imports, changed symbols, complexity, and security signals.
+   - Other text code files use structural fallback and must be treated as lower-confidence evidence.
+6. Use `--base <git-ref>` when reviewing a PR or commit range. Default `--base HEAD` is intended for staged and unstaged local changes.
+7. Use `--mode full` only when the change is wide enough to justify a broader scan.
+8. Summarize findings with file references and concrete failure modes.
+
+================================================================================
+
+AST-ASSISTED REVIEW CONTEXT
+
+================================================================================
+
+`r0-review` should use AST as a review accelerator, not as a replacement for reading code.
+
+Use `ast_context.md` to prioritize:
+
+- changed functions / classes mapped from git diff line ranges
+- high-complexity changed symbols
+- changed symbols with many call sites
+- security-sensitive changed symbols
+- files where parsing failed or only structural fallback was available
+
+Evidence confidence rules:
+
+- `python-ast` is high-confidence for Python function/class boundaries and line ranges.
+- `structural-scan` is medium/low-confidence and must be confirmed by source reading before becoming a finding.
+- If AST context says no changed symbols, fall back to file-level diff review; this can happen for untracked files, pure deletion hunks, config changes, or unsupported syntax.
 
 ================================================================================
 

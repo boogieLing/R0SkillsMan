@@ -3,15 +3,18 @@ set -euo pipefail
 
 MODE="quick"
 OUT_DIR=""
+BASE_REF="HEAD"
 TARGETS=()
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 usage() {
   cat <<'USAGE'
 Usage:
-  bash scripts/r0-review_baseline.sh [--mode quick|full] [--out-dir <dir>] [--targets <file1> <file2> ...]
+  bash scripts/r0-review_baseline.sh [--mode quick|full] [--base <git-ref>] [--out-dir <dir>] [--targets <file1> <file2> ...]
 
 Notes:
   - If --targets is omitted and current directory is a git repository, changed files are used.
+  - --base defaults to HEAD, matching staged and unstaged local review.
   - Output defaults to ./r0/review/_artifacts/<timestamp>/
 USAGE
 }
@@ -20,6 +23,10 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --mode)
       MODE="${2:-quick}"
+      shift 2
+      ;;
+    --base)
+      BASE_REF="${2:-HEAD}"
       shift 2
       ;;
     --out-dir)
@@ -79,7 +86,7 @@ filter_text_targets() {
   for f in "${in[@]}"; do
     [[ -f "$f" ]] || continue
     case "$f" in
-      *.go|*.py|*.js|*.jsx|*.ts|*.tsx|*.java|*.rb|*.php|*.c|*.cc|*.cpp|*.cs|*.rs|*.kt|*.swift|*.sql|*.sh)
+      *.go|*.py|*.js|*.jsx|*.ts|*.tsx|*.java|*.rb|*.php|*.c|*.cc|*.cpp|*.cs|*.rs|*.kt|*.swift|*.sql|*.sh|*.md|*.json|*.yaml|*.yml|*.toml)
         out+=("$f")
         ;;
     esac
@@ -111,6 +118,7 @@ fi
   echo "# r0-review baseline"
   echo
   echo "- mode: $MODE"
+  echo "- base: $BASE_REF"
   echo "- out_dir: $OUT_DIR"
   echo "- target_count: ${#TARGETS[@]}"
 } > "$OUT_DIR/summary.md"
@@ -218,6 +226,20 @@ for f in "${TARGETS[@]}"; do
   run_security_keyword_scan "$f"
 done
 
+AST_CONTEXT_SCRIPT="$SCRIPT_DIR/r0_review_ast_context.py"
+if [[ -f "$AST_CONTEXT_SCRIPT" ]] && command -v python3 >/dev/null 2>&1; then
+  if ast_output="$(python3 "$AST_CONTEXT_SCRIPT" --out-dir "$OUT_DIR" --base "$BASE_REF" --repo-root "." --targets "${TARGETS[@]}" 2>"$OUT_DIR/ast_context.err")"; then
+    printf "%s\n" "$ast_output" > "$OUT_DIR/ast_context.path"
+  else
+    {
+      echo "AST context generation failed."
+      echo "See ast_context.err for details."
+    } > "$OUT_DIR/ast_context.path"
+  fi
+else
+  echo "AST context skipped: python3 or r0_review_ast_context.py unavailable." > "$OUT_DIR/ast_context.path"
+fi
+
 if [[ "$MODE" == "full" ]]; then
   if command -v gocyclo >/dev/null 2>&1; then
     {
@@ -251,6 +273,8 @@ fi
   echo "- complexity.csv"
   echo "- comment_coverage.csv"
   echo "- security_hits.txt"
+  echo "- ast_context.json"
+  echo "- ast_context.md"
   if [[ "$MODE" == "full" ]]; then
     echo "- optional: gocyclo.txt / gosec.txt / golangci-lint.txt / bandit.txt"
   fi
