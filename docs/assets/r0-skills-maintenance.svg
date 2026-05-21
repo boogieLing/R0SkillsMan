@@ -11,8 +11,8 @@
   <rect class="bg" width="1180" height="430"/>
   <text class="title" x="56" y="60">维护原则</text>
   <text class="sub" x="58" y="86">维护目标是减少漂移、沉淀证据、保持 skill 边界清楚。</text>
-  <rect class="card" x="80" y="146" width="210" height="142" rx="18"/><text class="h" x="112" y="184">共享契约优先</text><text class="small" x="112" y="214">核心规则放 shared，避免每个 skill 自行分叉。</text>
-  <rect class="card" x="344" y="146" width="210" height="142" rx="18"/><text class="h" x="376" y="184">渐进披露</text><text class="small" x="376" y="214">主 SKILL.md 保持清晰，细则放 references。</text>
-  <rect class="card" x="608" y="146" width="210" height="142" rx="18"/><text class="h" x="640" y="184">证据沉淀</text><text class="small" x="640" y="214">坏例子、研究和执行记录写入 r0/。</text>
-  <rect class="card" x="872" y="146" width="210" height="142" rx="18"/><text class="h" x="904" y="184">职责收敛</text><text class="small" x="904" y="214">避免把单个 skill 扩成大而全入口。</text>
+  <rect class="card" x="80" y="146" width="210" height="142" rx="18"/><text class="h" x="112" y="184">共享契约优先</text><text class="small" x="112" y="214">核心规则放 shared，</text><text class="small" x="112" y="236">避免 skill 各自分叉。</text>
+  <rect class="card" x="344" y="146" width="210" height="142" rx="18"/><text class="h" x="376" y="184">渐进披露</text><text class="small" x="376" y="214">主 SKILL.md 保持清晰，</text><text class="small" x="376" y="236">细则放 references。</text>
+  <rect class="card" x="608" y="146" width="210" height="142" rx="18"/><text class="h" x="640" y="184">证据沉淀</text><text class="small" x="640" y="214">坏例子、研究记录</text><text class="small" x="640" y="236">统一写入 r0/。</text>
+  <rect class="card" x="872" y="146" width="210" height="142" rx="18"/><text class="h" x="904" y="184">职责收敛</text><text class="small" x="904" y="214">避免单个 skill</text><text class="small" x="904" y="236">扩成大而全入口。</text>
 </svg>

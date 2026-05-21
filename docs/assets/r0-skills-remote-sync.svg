@@ -13,10 +13,10 @@
   <rect class="bg" width="1180" height="480"/>
   <text class="title" x="56" y="60">更新与同步远端</text>
   <text class="sub" x="58" y="86">同步不是单个 push 动作，而是先证明来源完整、目标干净、远端可达。</text>
-  <rect class="gate" x="58" y="142" width="210" height="118" rx="18"/><text class="h" x="88" y="176">契约检查</text><text class="mono" x="88" y="204">check_r0_shared_contract.py</text><text class="small" x="88" y="232">文档与记录规则未漂移</text>
+  <rect class="gate" x="58" y="142" width="210" height="118" rx="18"/><text class="h" x="88" y="176">契约检查</text><text class="mono" x="88" y="204">contract check</text><text class="small" x="88" y="232">文档与记录规则未漂移</text>
   <rect class="gate" x="318" y="142" width="210" height="118" rx="18"/><text class="h" x="348" y="176">同步 dry-run</text><text class="mono" x="348" y="204">sync_r0_skills.py</text><text class="small" x="348" y="232">暴露 dirty target 和差异</text>
   <rect class="gate" x="578" y="142" width="210" height="118" rx="18"/><text class="h" x="608" y="176">链接检查</text><text class="mono" x="608" y="204">check_skill_links.sh</text><text class="small" x="608" y="232">安装根数量与软链一致</text>
-  <rect class="gate" x="838" y="142" width="260" height="118" rx="18"/><text class="h" x="868" y="176">远端 dry-run</text><text class="mono" x="868" y="204">sync_all_remotes.sh --dry-run</text><text class="small" x="868" y="232">分支、DNS、transport 预检</text>
+  <rect class="gate" x="838" y="142" width="260" height="118" rx="18"/><text class="h" x="868" y="176">远端 dry-run</text><text class="mono" x="868" y="204">sync_all_remotes --dry-run</text><text class="small" x="868" y="232">分支、DNS、transport 预检</text>
   <path class="flow" d="M268 202 L318 202"/><path class="flow" d="M528 202 L578 202"/><path class="flow" d="M788 202 L838 202"/>
   <rect class="ok" x="270" y="322" width="640" height="74" rx="20"/>
   <text class="h" x="314" y="354">全部通过后再 apply / push</text>

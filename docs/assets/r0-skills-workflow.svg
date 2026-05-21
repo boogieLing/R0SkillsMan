@@ -36,7 +36,7 @@
   <rect class="node" x="316" y="146" width="202" height="112" rx="18"/>
   <text class="label" x="344" y="180">2. Quick Start</text>
   <text class="small" x="344" y="206">命名、同步软链、固定 push。</text>
-  <text class="mono" x="344" y="232">scripts/quick_start.sh</text>
+  <text class="mono" x="344" y="232">quick_start.sh</text>
 
   <rect class="node" x="570" y="146" width="202" height="112" rx="18"/>
   <text class="label" x="598" y="180">3. 日常使用</text>
@@ -46,8 +46,8 @@
   <rect class="gate" x="824" y="130" width="260" height="144" rx="18"/>
   <text class="label" x="852" y="164">4. 治理门禁</text>
   <text class="small" x="852" y="190">先检查共享契约和本地记录规则。</text>
-  <text class="mono" x="852" y="216">check_r0_shared_contract.py</text>
-  <text class="mono" x="852" y="240">auto_evolve_r0_skills.py --dry-run</text>
+  <text class="mono" x="852" y="216">contract check</text>
+  <text class="mono" x="852" y="240">auto_evolve --dry-run</text>
 
   <path class="flow" d="M264 202 L316 202"/>
   <path class="flow" d="M518 202 L570 202"/>
@@ -56,20 +56,20 @@
   <rect class="gate" x="102" y="366" width="260" height="144" rx="18"/>
   <text class="label" x="130" y="400">5. 同步预检</text>
   <text class="small" x="130" y="426">dry-run 先暴露 dirty target 和差异。</text>
-  <text class="mono" x="130" y="452">sync_r0_skills.py --dry-run</text>
+  <text class="mono" x="130" y="452">sync_r0_skills --dry-run</text>
   <text class="mono" x="130" y="476">check_skill_links.sh</text>
 
   <rect class="gate" x="460" y="366" width="260" height="144" rx="18"/>
   <text class="label" x="488" y="400">6. 发布预检</text>
   <text class="small" x="488" y="426">工作树、来源完整性和三远端检查。</text>
-  <text class="mono" x="488" y="452">sync_all_remotes.sh --dry-run</text>
+  <text class="mono" x="488" y="452">sync_all_remotes --dry-run</text>
   <text class="mono" x="488" y="476">github / origin / mirror-b</text>
 
   <rect class="ok" x="818" y="366" width="260" height="144" rx="18"/>
   <text class="label" x="846" y="400">7. 安全后执行</text>
   <text class="small" x="846" y="426">只有门禁通过后再 apply / push。</text>
   <text class="mono" x="846" y="452">sync_r0_skills.py</text>
-  <text class="mono" x="846" y="476">sync_all_remotes.sh --branch main</text>
+  <text class="mono" x="846" y="476">sync_all_remotes main</text>
 
   <path class="flow" d="M954 274 C954 318 234 318 234 366"/>
   <path class="flow" d="M362 438 L460 438"/>

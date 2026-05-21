@@ -38,7 +38,7 @@
   <text class="h" x="822" y="168">治理同步</text>
   <text class="small" x="822" y="194">先证明来源、目标和远端安全，再 apply / push。</text>
   <rect class="pill" x="822" y="222" width="246" height="34" rx="17"/><text class="mono" x="862" y="244">r0-skill-man</text>
-  <rect class="pill" x="822" y="272" width="246" height="34" rx="17"/><text class="mono" x="846" y="294">check_r0_shared_contract.py</text>
+  <rect class="pill" x="822" y="272" width="246" height="34" rx="17"/><text class="mono" x="875" y="294">contract check</text>
   <rect class="pill" x="822" y="322" width="246" height="34" rx="17"/><text class="mono" x="850" y="344">sync_r0_skills.py</text>
   <text class="small" x="822" y="390">dry-run 要暴露 dirty target；apply 默认阻断。</text>
 </svg>

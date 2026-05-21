@@ -30,10 +30,10 @@
   <rect class="panel" x="56" y="120" width="1068" height="92" rx="18"/>
   <text class="label" x="86" y="156">共享契约层</text>
   <text class="small" x="86" y="181">统一结果卡片、本地记录路径、Token-Efficient Prompting、Git hygiene 与自动进化规则。</text>
-  <rect class="pill" x="724" y="143" width="180" height="38" rx="19"/>
-  <text class="mono" x="746" y="167">shared/r0-core-contract.md</text>
-  <rect class="pill" x="920" y="143" width="172" height="38" rx="19"/>
-  <text class="mono" x="942" y="167">token-efficient-prompting</text>
+  <rect class="pill" x="698" y="143" width="202" height="38" rx="19"/>
+  <text class="mono" x="724" y="167">shared/r0-core-contract</text>
+  <rect class="pill" x="920" y="143" width="170" height="38" rx="19"/>
+  <text class="mono" x="944" y="167">token-efficient</text>
 
   <rect class="group" x="56" y="258" width="324" height="238" rx="18" stroke="#38bdf8"/>
   <text class="label" x="84" y="292">工程交付链路</text>
@@ -64,12 +64,13 @@
   <path class="flow-soft" d="M380 378 L428 378"/>
   <path class="flow-soft" d="M752 378 L800 378"/>
 
-  <rect class="panel" x="56" y="548" width="498" height="102" rx="18"/>
+  <rect class="panel" x="56" y="548" width="498" height="112" rx="18"/>
   <text class="label" x="86" y="584">脚本入口</text>
   <text class="small" x="86" y="610">安装、quick start、命名初始化、软链校验、本地 skill 同步与三远端同步。</text>
-  <text class="mono" x="86" y="632">scripts/install_and_quick_start.sh · scripts/quick_start.sh · scripts/sync_all_remotes.sh</text>
+  <text class="mono" x="86" y="632">install_and_quick_start.sh · quick_start.sh</text>
+  <text class="mono" x="86" y="648">sync_all_remotes.sh · check_skill_links.sh</text>
 
-  <rect class="panel" x="626" y="548" width="498" height="102" rx="18"/>
+  <rect class="panel" x="626" y="548" width="498" height="112" rx="18"/>
   <text class="label" x="656" y="584">本地记录</text>
   <text class="small" x="656" y="610">每个 skill 的执行记录、坏例子、研究和阶段产物统一写入本地 r0/ 目录。</text>
   <text class="mono" x="656" y="632">r0/request · r0/work · r0/review · r0/skill-man · r0/roadmap</text>
