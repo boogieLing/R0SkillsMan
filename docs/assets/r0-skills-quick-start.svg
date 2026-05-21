@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="420" viewBox="0 0 1180 420" role="img" aria-labelledby="title desc">
+  <title id="title">r0-skills quick start</title>
+  <desc id="desc">Quick start installation flow from curl installer to local skills and fixed push command.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L8,3 z" fill="#334155"/></marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0f172a" flood-opacity="0.10"/></filter>
+    <style>
+      .bg{fill:#fbfdff}.box{fill:#fff;stroke:#d8e1ea;stroke-width:1.2;filter:url(#shadow)}.title{font:700 30px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#111827}
+      .sub{font:500 14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#64748b}.h{font:700 15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#0f172a}
+      .small{font:500 12px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#475569}.mono{font:700 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#334155}.flow{fill:none;stroke:#334155;stroke-width:2.1;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect class="bg" width="1180" height="420"/>
+  <text class="title" x="56" y="60">快速开始</text>
+  <text class="sub" x="58" y="86">推荐入口是安装器；本地仓库已最新时可直接 quick start。</text>
+  <rect class="box" x="70" y="146" width="190" height="118" rx="18"/><text class="h" x="100" y="180">下载安装器</text><text class="small" x="100" y="207">注册本地命令</text><text class="mono" x="100" y="233">skills_man</text>
+  <rect class="box" x="316" y="146" width="190" height="118" rx="18"/><text class="h" x="346" y="180">选择远端</text><text class="small" x="346" y="207">github / origin / mirror-b</text><text class="mono" x="346" y="233">selected_remote</text>
+  <rect class="box" x="562" y="146" width="190" height="118" rx="18"/><text class="h" x="592" y="180">同步 skill</text><text class="small" x="592" y="207">Codex 与 Claude 根目录</text><text class="mono" x="592" y="233">sync_skill_links.sh</text>
+  <rect class="box" x="808" y="146" width="190" height="118" rx="18"/><text class="h" x="838" y="180">固定提交入口</text><text class="small" x="838" y="207">按前缀生成 push 工具</text><text class="mono" x="838" y="233">$HOME/.local/bin/r0push</text>
+  <path class="flow" d="M260 205 L316 205"/><path class="flow" d="M506 205 L562 205"/><path class="flow" d="M752 205 L808 205"/>
+  <rect class="box" x="170" y="310" width="840" height="52" rx="20"/>
+  <text class="small" x="205" y="342">dirty 安装仓库会在 quick start 前停止；需要人工 stash、提交或显式传入允许参数。</text>
+</svg>

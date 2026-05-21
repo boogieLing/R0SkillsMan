@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="430" viewBox="0 0 1180 430" role="img" aria-labelledby="title desc">
+  <title id="title">r0-skills usage patterns</title>
+  <desc id="desc">Usage examples for Codex and Claude Code skill invocation.</desc>
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0f172a" flood-opacity="0.10"/></filter>
+    <style>
+      .bg{fill:#f8fafc}.pane{fill:#fff;stroke:#d8e1ea;stroke-width:1.2;filter:url(#shadow)}.title{font:700 30px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#111827}
+      .sub{font:500 14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#64748b}.h{font:700 18px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#0f172a}
+      .small{font:500 12px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#475569}.mono{font:700 14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#334155}.cmd{fill:#f8fafc;stroke:#dbe4ef;stroke-width:1}
+    </style>
+  </defs>
+  <rect class="bg" width="1180" height="430"/>
+  <text class="title" x="56" y="60">在 Codex / Claude Code 中使用</text>
+  <text class="sub" x="58" y="86">显式写出 skill 名，让宿主更容易选择正确的工作流和输出契约。</text>
+  <rect class="pane" x="80" y="135" width="480" height="230" rx="18"/>
+  <text class="h" x="114" y="174">Codex</text>
+  <text class="small" x="114" y="201">用 `$skill-name` 风格触发。</text>
+  <rect class="cmd" x="114" y="226" width="392" height="44" rx="12"/><text class="mono" x="136" y="253">$r0-roadmap 阅读这个仓库</text>
+  <rect class="cmd" x="114" y="286" width="392" height="44" rx="12"/><text class="mono" x="136" y="313">$r0-work 完成这个需求</text>
+
+  <rect class="pane" x="620" y="135" width="480" height="230" rx="18"/>
+  <text class="h" x="654" y="174">Claude Code</text>
+  <text class="small" x="654" y="201">通常用 slash command 风格触发。</text>
+  <rect class="cmd" x="654" y="226" width="392" height="44" rx="12"/><text class="mono" x="676" y="253">/r0-request 整理成 DSL</text>
+  <rect class="cmd" x="654" y="286" width="392" height="44" rx="12"/><text class="mono" x="676" y="313">/r0-submit 提交收尾</text>
+</svg>

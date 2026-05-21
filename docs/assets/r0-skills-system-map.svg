@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="720" viewBox="0 0 1180 720" role="img" aria-labelledby="title desc">
+  <title id="title">r0-skills system map</title>
+  <desc id="desc">A layered map of the r0-skills repository, shared contracts, skill groups, scripts, and local records.</desc>
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#1f2937" flood-opacity="0.12"/>
+    </filter>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L8,3 z" fill="#475569"/>
+    </marker>
+    <style>
+      .bg { fill: #f8fafc; }
+      .panel { fill: #ffffff; stroke: #d8e1ea; stroke-width: 1.2; filter: url(#shadow); }
+      .group { fill: #ffffff; stroke-width: 1.4; }
+      .title { font: 700 30px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #111827; }
+      .subtitle { font: 500 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #64748b; }
+      .label { font: 700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #0f172a; }
+      .small { font: 500 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #475569; }
+      .mono { font: 700 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #334155; }
+      .pill { fill: #f8fafc; stroke: #dbe4ef; stroke-width: 1; }
+      .flow { fill: none; stroke: #475569; stroke-width: 2.1; marker-end: url(#arrow); }
+      .flow-soft { fill: none; stroke: #94a3b8; stroke-width: 1.6; stroke-dasharray: 6 6; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1180" height="720"/>
+  <text class="title" x="56" y="58">r0-skills 当前能力地图</text>
+  <text class="subtitle" x="58" y="84">10 个 r0-* skill 共用契约、脚本与本地记录规范，面向 Codex / Claude Code 的工程执行链路。</text>
+
+  <rect class="panel" x="56" y="120" width="1068" height="92" rx="18"/>
+  <text class="label" x="86" y="156">共享契约层</text>
+  <text class="small" x="86" y="181">统一结果卡片、本地记录路径、Token-Efficient Prompting、Git hygiene 与自动进化规则。</text>
+  <rect class="pill" x="724" y="143" width="180" height="38" rx="19"/>
+  <text class="mono" x="746" y="167">shared/r0-core-contract.md</text>
+  <rect class="pill" x="920" y="143" width="172" height="38" rx="19"/>
+  <text class="mono" x="942" y="167">token-efficient-prompting</text>
+
+  <rect class="group" x="56" y="258" width="324" height="238" rx="18" stroke="#38bdf8"/>
+  <text class="label" x="84" y="292">工程交付链路</text>
+  <text class="small" x="84" y="318">把需求收敛为执行、验证、审查和提交闭环。</text>
+  <rect class="pill" x="84" y="344" width="116" height="34" rx="17"/><text class="mono" x="106" y="366">r0-request</text>
+  <rect class="pill" x="218" y="344" width="114" height="34" rx="17"/><text class="mono" x="248" y="366">r0-work</text>
+  <rect class="pill" x="84" y="394" width="116" height="34" rx="17"/><text class="mono" x="108" y="416">r0-review</text>
+  <rect class="pill" x="218" y="394" width="114" height="34" rx="17"/><text class="mono" x="244" y="416">r0-submit</text>
+  <rect class="pill" x="84" y="444" width="248" height="34" rx="17"/><text class="mono" x="120" y="466">r0-restrict 后端约束层</text>
+
+  <rect class="group" x="428" y="258" width="324" height="238" rx="18" stroke="#34d399"/>
+  <text class="label" x="456" y="292">理解与表达链路</text>
+  <text class="small" x="456" y="318">用于读项目、问问题、生成架构图和写作交付。</text>
+  <rect class="pill" x="456" y="344" width="118" height="34" rx="17"/><text class="mono" x="478" y="366">r0-roadmap</text>
+  <rect class="pill" x="592" y="344" width="112" height="34" rx="17"/><text class="mono" x="616" y="366">r0-question</text>
+  <rect class="pill" x="456" y="394" width="118" height="34" rx="17"/><text class="mono" x="479" y="416">r0-writer</text>
+  <rect class="pill" x="592" y="394" width="112" height="34" rx="17"/><text class="mono" x="606" y="416">r0-tech-graph</text>
+  <rect class="pill" x="456" y="444" width="248" height="34" rx="17"/><text class="mono" x="488" y="466">AST / DAG / MCP 查询产物</text>
+
+  <rect class="group" x="800" y="258" width="324" height="238" rx="18" stroke="#f59e0b"/>
+  <text class="label" x="828" y="292">治理与同步链路</text>
+  <text class="small" x="828" y="318">巡检 skill 健康、安装根漂移、dirty target 与远端发布风险。</text>
+  <rect class="pill" x="828" y="344" width="248" height="34" rx="17"/><text class="mono" x="866" y="366">r0-skill-man</text>
+  <rect class="pill" x="828" y="394" width="248" height="34" rx="17"/><text class="mono" x="854" y="416">sync_r0_skills.py</text>
+  <rect class="pill" x="828" y="444" width="248" height="34" rx="17"/><text class="mono" x="854" y="466">check_skill_links.sh</text>
+
+  <path class="flow" d="M588 212 L588 248"/>
+  <path class="flow-soft" d="M380 378 L428 378"/>
+  <path class="flow-soft" d="M752 378 L800 378"/>
+
+  <rect class="panel" x="56" y="548" width="498" height="102" rx="18"/>
+  <text class="label" x="86" y="584">脚本入口</text>
+  <text class="small" x="86" y="610">安装、quick start、命名初始化、软链校验、本地 skill 同步与三远端同步。</text>
+  <text class="mono" x="86" y="632">scripts/install_and_quick_start.sh · scripts/quick_start.sh · scripts/sync_all_remotes.sh</text>
+
+  <rect class="panel" x="626" y="548" width="498" height="102" rx="18"/>
+  <text class="label" x="656" y="584">本地记录</text>
+  <text class="small" x="656" y="610">每个 skill 的执行记录、坏例子、研究和阶段产物统一写入本地 r0/ 目录。</text>
+  <text class="mono" x="656" y="632">r0/request · r0/work · r0/review · r0/skill-man · r0/roadmap</text>
+</svg>

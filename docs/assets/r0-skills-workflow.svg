@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="620" viewBox="0 0 1180 620" role="img" aria-labelledby="title desc">
+  <title id="title">r0-skills workflow</title>
+  <desc id="desc">A safe install, usage, verification, and synchronization workflow for the r0-skills repository.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L8,3 z" fill="#334155"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0f172a" flood-opacity="0.10"/>
+    </filter>
+    <style>
+      .bg { fill: #fbfdff; }
+      .node { fill: #ffffff; stroke: #d6e0eb; stroke-width: 1.2; filter: url(#shadow); }
+      .gate { fill: #fff7ed; stroke: #fed7aa; stroke-width: 1.5; }
+      .ok { fill: #ecfdf5; stroke: #a7f3d0; stroke-width: 1.5; }
+      .title { font: 700 30px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #111827; }
+      .subtitle { font: 500 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #64748b; }
+      .label { font: 700 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #0f172a; }
+      .small { font: 500 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #475569; }
+      .mono { font: 700 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #334155; }
+      .flow { fill: none; stroke: #334155; stroke-width: 2.1; marker-end: url(#arrow); }
+      .soft { fill: none; stroke: #94a3b8; stroke-width: 1.7; stroke-dasharray: 7 7; marker-end: url(#arrow); }
+      .badge { fill: #eff6ff; stroke: #bfdbfe; stroke-width: 1; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1180" height="620"/>
+  <text class="title" x="56" y="58">安装、使用、治理与同步闭环</text>
+  <text class="subtitle" x="58" y="84">所有 apply / publish 动作都应先经过来源完整性、安装根、dirty target 和远端预检。</text>
+
+  <rect class="node" x="62" y="146" width="202" height="112" rx="18"/>
+  <text class="label" x="90" y="180">1. 安装入口</text>
+  <text class="small" x="90" y="206">远端安装器或本地脚本。</text>
+  <text class="mono" x="90" y="232">skills_man install</text>
+
+  <rect class="node" x="316" y="146" width="202" height="112" rx="18"/>
+  <text class="label" x="344" y="180">2. Quick Start</text>
+  <text class="small" x="344" y="206">命名、同步软链、固定 push。</text>
+  <text class="mono" x="344" y="232">scripts/quick_start.sh</text>
+
+  <rect class="node" x="570" y="146" width="202" height="112" rx="18"/>
+  <text class="label" x="598" y="180">3. 日常使用</text>
+  <text class="small" x="598" y="206">按场景显式调用 skill。</text>
+  <text class="mono" x="598" y="232">$r0-work / $r0-review</text>
+
+  <rect class="gate" x="824" y="130" width="260" height="144" rx="18"/>
+  <text class="label" x="852" y="164">4. 治理门禁</text>
+  <text class="small" x="852" y="190">先检查共享契约和本地记录规则。</text>
+  <text class="mono" x="852" y="216">check_r0_shared_contract.py</text>
+  <text class="mono" x="852" y="240">auto_evolve_r0_skills.py --dry-run</text>
+
+  <path class="flow" d="M264 202 L316 202"/>
+  <path class="flow" d="M518 202 L570 202"/>
+  <path class="flow" d="M772 202 L824 202"/>
+
+  <rect class="gate" x="102" y="366" width="260" height="144" rx="18"/>
+  <text class="label" x="130" y="400">5. 同步预检</text>
+  <text class="small" x="130" y="426">dry-run 先暴露 dirty target 和差异。</text>
+  <text class="mono" x="130" y="452">sync_r0_skills.py --dry-run</text>
+  <text class="mono" x="130" y="476">check_skill_links.sh</text>
+
+  <rect class="gate" x="460" y="366" width="260" height="144" rx="18"/>
+  <text class="label" x="488" y="400">6. 发布预检</text>
+  <text class="small" x="488" y="426">工作树、来源完整性和三远端检查。</text>
+  <text class="mono" x="488" y="452">sync_all_remotes.sh --dry-run</text>
+  <text class="mono" x="488" y="476">github / origin / mirror-b</text>
+
+  <rect class="ok" x="818" y="366" width="260" height="144" rx="18"/>
+  <text class="label" x="846" y="400">7. 安全后执行</text>
+  <text class="small" x="846" y="426">只有门禁通过后再 apply / push。</text>
+  <text class="mono" x="846" y="452">sync_r0_skills.py</text>
+  <text class="mono" x="846" y="476">sync_all_remotes.sh --branch main</text>
+
+  <path class="flow" d="M954 274 C954 318 234 318 234 366"/>
+  <path class="flow" d="M362 438 L460 438"/>
+  <path class="flow" d="M720 438 L818 438"/>
+
+  <rect class="badge" x="120" y="548" width="940" height="42" rx="21"/>
+  <text class="small" x="150" y="574">当前治理原则：contract clean 不等于同步安全；dry-run 要暴露阻断项，apply / push 必须在来源、目标和远端都安全后执行。</text>
+  <path class="soft" d="M948 366 C1010 324 1044 302 1026 274"/>
+</svg>

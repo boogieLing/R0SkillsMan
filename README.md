@@ -6,11 +6,21 @@
 
 ## 项目定位
 
+![r0-skills 当前能力地图](docs/assets/r0-skills-system-map.svg)
+
 - `r0-*` 目录是各个 skill 的源码目录。
 - `shared/` 放跨 skill 复用的统一契约。
 - `scripts/` 放安装、同步、初始化和校验脚本。
 - 仓库根目录下的 `r0/` 放本地执行记录、坏例子、研究笔记和阶段产物。
 - `shared/token-efficient-prompting.md` 是所有 skill 的基础开发逻辑：结构化输入、专家模式、输出预算、Delta 输出、No preamble、术语压缩和负约束优先。
+
+当前仓库的核心状态：
+
+- 源码区包含 10 个一级 `r0-*` skill：`r0-question`、`r0-request`、`r0-restrict`、`r0-review`、`r0-roadmap`、`r0-skill-man`、`r0-submit`、`r0-tech-graph`、`r0-work`、`r0-writer`。
+- `shared/r0-core-contract.md` 是所有 `r0-*` skill 的结果契约和本地记录契约入口。
+- `r0-skill-man/scripts/check_r0_shared_contract.py` 是最快的共享契约健康检查。
+- `r0-skill-man/scripts/sync_r0_skills.py --dry-run` 会先暴露 dirty target；实际 apply 默认阻断 dirty target，除非显式传入 `--allow-dirty-targets`。
+- `scripts/check_skill_links.sh` 与 `scripts/sync_all_remotes.sh --dry-run` 是本地安装根和远端同步前的硬门禁。
 
 命名上有两层约定：
 
@@ -24,6 +34,14 @@
 - `r0-work` 的本地记录目录是 `./r0/work/`
 
 ## Skill 地图
+
+![r0-skills Skill 地图](docs/assets/r0-skills-skill-map.svg)
+
+这 10 个 skill 可以按三条主线理解：
+
+- 工程交付：`r0-request`、`r0-restrict`、`r0-work`、`r0-review`、`r0-submit`
+- 理解表达：`r0-roadmap`、`r0-question`、`r0-tech-graph`、`r0-writer`
+- 治理同步：`r0-skill-man` 和 `scripts/` 下的安装、校验、同步脚本
 
 ### 工程实施与提交流程
 
@@ -64,6 +82,8 @@
 - `r0-submit/scripts/r0push` 是仓库内自带的 push 工具，会被 quick start 固定到绝对路径
 
 ## 快速开始
+
+![r0-skills 快速开始](docs/assets/r0-skills-quick-start.svg)
 
 ### 1. 克隆仓库
 
@@ -286,6 +306,8 @@ done
 
 ## 在 Codex / Claude Code 中使用
 
+![r0-skills 使用方式](docs/assets/r0-skills-usage.svg)
+
 ### Codex
 
 建议在提示词开头显式写 skill 名，例如：
@@ -314,6 +336,8 @@ Claude Code 侧通常用 slash command 风格：
 如果你已经打开了 Codex 或 Claude Code，但会话里看不到新 skill，通常重开一次会话即可。
 
 ## 推荐工作流
+
+![r0-skills 安装、使用、治理与同步闭环](docs/assets/r0-skills-workflow.svg)
 
 ### 新项目默认顺序
 
@@ -450,6 +474,8 @@ Agent 便利查询 tools：
 
 ## 共享契约与本地记录
 
+![r0-skills 共享契约与本地记录](docs/assets/r0-skills-contract-records.svg)
+
 所有 `r0-*` skill 都应遵守 `shared/r0-core-contract.md`。当前统一约束包括：
 
 - 执行结果遵循统一摘要卡片与结构化输出约定
@@ -472,12 +498,31 @@ python3 $HOME/.codex/skills/r0-submit/scripts/migrate_r0_record_dirs.py --repo-r
 
 ## 更新与同步远端
 
+![r0-skills 更新与同步远端](docs/assets/r0-skills-remote-sync.svg)
+
 仓库更新后，推荐直接重新同步本地 skill：
 
 ```bash
 cd /path/to/r0-skills
 ./scripts/sync_skill_links.sh --pull
 ```
+
+在执行任何会写入安装根、镜像或远端的动作前，先跑完整预检：
+
+```bash
+python3 r0-skill-man/scripts/check_r0_shared_contract.py
+python3 r0-skill-man/scripts/auto_evolve_r0_skills.py --dry-run
+python3 r0-skill-man/scripts/sync_r0_skills.py --dry-run
+bash scripts/check_skill_links.sh
+bash scripts/sync_all_remotes.sh --branch main --dry-run
+```
+
+这些检查的含义不同：
+
+- shared contract 通过，只说明 skill 文档、结果卡片和本地记录规则没有明显漂移。
+- `sync_r0_skills.py --dry-run` 用来查看来源选择、目标差异和 dirty target；它不是 apply 成功承诺。
+- `check_skill_links.sh` 用来确认 `~/.codex/skills` 与 `~/.claude/skills` 中的 `<prefix>-*` 入口没有数量异常、失效软链或缺少 `SKILL.md` 的入口。
+- `sync_all_remotes.sh --dry-run` 用来确认当前 Git 工作树、来源完整性、目标分支和远端传输都满足发布条件。
 
 如果需要把当前 Git 分支同步到多个远端：
 
@@ -503,6 +548,8 @@ cd /path/to/r0-skills
 
 ## 维护原则
 
+![r0-skills 维护原则](docs/assets/r0-skills-maintenance.svg)
+
 - 优先维护共享契约，不要让不同 skill 各自漂移
 - 优先做渐进式披露，不要把所有细则都塞进主 `SKILL.md`
 - 优先把可复用的约束沉淀到对应 `r0/xxx/` 本地记录目录
@@ -510,6 +557,8 @@ cd /path/to/r0-skills
 - skill 的职责应清晰收敛，避免把一个 skill 扩成“大而全 orchestrator”
 
 ## 何时更新 README
+
+![r0-skills README 更新规则](docs/assets/r0-skills-readme-update.svg)
 
 以下情况应同步更新本 README：
 
