@@ -39,7 +39,7 @@
 
 | Skill | 作用 |
 | --- | --- |
-| `r0-roadmap` | 项目/目录架构阅读与 roadmap 生成 skill，融合原 `r0-read` 的系统化读代码流程；使用 AST、结构扫描、依赖图、并查集、Tarjan SCC、DAG 分层、中心性和目录热区分析入口、模块、依赖、职责与功能流，并输出 `./r0/roadmap/` 文档和可选 `AGENTS.md` 摘要。 |
+| `r0-roadmap` | 项目/目录架构阅读与 roadmap 生成 skill，融合原 `r0-read` 的系统化读代码流程；使用 AST、结构扫描、依赖图、并查集、Tarjan SCC、DAG 分层、中心性和目录热区分析入口、模块、依赖、职责与功能流，并输出 `./r0/roadmap/` 文档、`graph-artifact-*.json` 查询产物、stdio MCP 查询服务和可选 `AGENTS.md` 摘要。 |
 | `r0-question` | 低 token 的中文探索式问答、联网真源检索、问题挖掘、脑暴、思路分析与方案扩展 skill，适合把模糊问题拆成 `Task / Context / Constraints / Output`、前提、变量、真实外部信号、方向选项、取舍判断和下一步行动；会检索官方资料、GitHub、Reddit、论坛等来源，不默认改代码。 |
 
 ### 运营与专项场景
@@ -362,6 +362,80 @@ Claude Code 侧通常用 slash command 风格：
 
 - 如果宿主本来就支持计划模式、工具调用或阶段化执行，`r0-request` 产出的 DSL 更容易和这些能力对齐
 - 如果宿主不支持这些能力，DSL 仍然有价值，但价值主要体现在结构化约束，而不是功能解锁
+
+### `r0-roadmap` 的 MCP 查询能力
+
+`r0-roadmap` 的 MCP 能力不是照搬单纯符号图产品，而是把 roadmap 分析后的架构推理产物变成外部 Agent 可持续查询的只读工具面。
+
+先生成分析产物：
+
+```bash
+python3 r0-roadmap/scripts/analyze_project_ast.py \
+  --target-dir <target_project> \
+  --output-dir <target_project>/r0/roadmap \
+  --format both \
+  --full-files
+```
+
+生成后会得到：
+
+- `ast-architecture-YYYYMMDD-HHMMSS.md`
+- `ast-architecture-YYYYMMDD-HHMMSS.json`
+- `graph-artifact-YYYYMMDD-HHMMSS.json`
+
+再用 stdio MCP server 暴露给 Claude Code / Cursor / Codex 等支持 MCP 的 Agent：
+
+```bash
+python3 r0-roadmap/scripts/mcp_roadmap_graph.py \
+  --artifact <target_project>/r0/roadmap/graph-artifact-YYYYMMDD-HHMMSS.json
+```
+
+MCP client 配置示例：
+
+```json
+{
+  "mcpServers": {
+    "r0-roadmap": {
+      "command": "python3",
+      "args": [
+        "/path/to/r0-skills/r0-roadmap/scripts/mcp_roadmap_graph.py",
+        "--artifact",
+        "/path/to/target_project/r0/roadmap/graph-artifact-YYYYMMDD-HHMMSS.json"
+      ]
+    }
+  }
+}
+```
+
+优先使用的 roadmap-first tools：
+
+- `roadmap_graph_architecture`：总览架构簇、SCC、DAG 分层、中心性和目录热区
+- `roadmap_graph_clusters`：查询并查集架构簇
+- `roadmap_graph_cycles`：查询 Tarjan SCC / 循环依赖
+- `roadmap_graph_layers`：查询 SCC 压缩后的 DAG 分层
+- `roadmap_graph_hotspots`：查询目录热区
+- `roadmap_graph_module`：按目录前缀返回文件、符号、边和架构诊断
+
+Agent 便利查询 tools：
+
+- `roadmap_graph_callers`
+- `roadmap_graph_callees`
+- `roadmap_graph_impact`
+- `roadmap_graph_exports`
+- `roadmap_graph_files`
+- `roadmap_graph_search`
+- `roadmap_graph_node`
+- `roadmap_graph_dependencies`
+- `roadmap_graph_dependents`
+- `roadmap_graph_routes`
+- `roadmap_graph_budget`
+
+使用边界：
+
+- 当前 MCP server 读取一个已生成的 `graph-artifact-*.json`，是只读查询服务。
+- 代码变更后需要重新运行 `analyze_project_ast.py` 生成新的 artifact，再让 MCP 指向新文件。
+- `callers` / `callees` / `exports` 只是辅助查询；`r0-roadmap` 的核心优势仍是 architecture clusters、SCC cycles、DAG layers、centrality 和 directory hotspots。
+- `graph-artifact` 中的 route、structural-scan 和调用关系会携带 `provenance` / `confidence`，外部 Agent 应优先根据证据来源判断可信度。
 
 ### `r0-restrict` 在体系里的位置
 

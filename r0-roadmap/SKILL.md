@@ -11,6 +11,7 @@ description: Read and understand a target project or directory, analyze architec
 - entry point and control-flow analysis
 - architecture and module responsibility mapping
 - AST-assisted project structure analysis
+- queryable graph artifact generation for follow-up review / exploration
 - roadmap documentation and optional `AGENTS.md` summary sync
 
 ## Shared Contract
@@ -45,6 +46,7 @@ description: Read and understand a target project or directory, analyze architec
 - `./r0/roadmap/roadmap-YYYYMMDD-HHMMSS.md`
 - `./r0/roadmap/ast-architecture-YYYYMMDD-HHMMSS.md`
 - `./r0/roadmap/ast-architecture-YYYYMMDD-HHMMSS.json`
+- `./r0/roadmap/graph-artifact-YYYYMMDD-HHMMSS.json`
 
 Roadmap 文档必须包含：
 
@@ -121,6 +123,7 @@ python3 <skill-dir>/scripts/analyze_project_ast.py --target-dir <target_dir> --w
 
 - `ast-architecture-YYYYMMDD-HHMMSS.md`
 - `ast-architecture-YYYYMMDD-HHMMSS.json`
+- `graph-artifact-YYYYMMDD-HHMMSS.json`
 
 脚本能力：
 
@@ -132,13 +135,73 @@ python3 <skill-dir>/scripts/analyze_project_ast.py --target-dir <target_dir> --w
 - 将 SCC 压缩为 DAG 后做分层，辅助判断入口层、编排层和依赖层方向。
 - 输出 fan-in、fan-out、bridge score 等中心性信号，识别核心抽象、编排文件和跨域桥接点。
 - 使用目录前缀聚合输出目录热区，辅助判断模块边界和维护重点。
+- 生成 queryable graph artifact，包含稳定 node/edge schema、`provenance`、`confidence`、framework-aware route 信号、`codegraph_files` 风格的文件索引和 adaptive output budget。
 - 使用 `os.walk` 剪枝、预计算行号 offset、`heapq.nlargest` 和可选并行 workers 优化大仓性能。
 
 使用约束：
 
 - AST 报告是证据输入，不是最终结论。
 - `structural-scan` 只能作为辅助信号，必须通过关键源码阅读确认。
+- `graph-artifact` 是产物查询层，不替代 `r0-roadmap` 的架构推理。查询结果必须结合 SCC、DAG、中心性、目录热区和人工阅读结论使用。
+- Framework route 识别默认是 regex/heuristic 证据，必须看 `provenance` 与 `confidence`。
 - 若脚本失败，不阻断 roadmap，但必须在最终结果中说明失败原因并继续人工阅读。
+
+### Step 3.1: Queryable Artifact Usage
+
+Roadmap 产物生成后，可用查询脚本复用图证据：
+
+```bash
+python3 <skill-dir>/scripts/query_roadmap_graph.py --artifact <graph-artifact.json> architecture
+python3 <skill-dir>/scripts/query_roadmap_graph.py --artifact <graph-artifact.json> clusters
+python3 <skill-dir>/scripts/query_roadmap_graph.py --artifact <graph-artifact.json> cycles
+python3 <skill-dir>/scripts/query_roadmap_graph.py --artifact <graph-artifact.json> layers
+python3 <skill-dir>/scripts/query_roadmap_graph.py --artifact <graph-artifact.json> hotspots --path src
+python3 <skill-dir>/scripts/query_roadmap_graph.py --artifact <graph-artifact.json> module src/services
+python3 <skill-dir>/scripts/query_roadmap_graph.py --artifact <target_dir>/r0/roadmap/graph-artifact-YYYYMMDD-HHMMSS.json budget
+python3 <skill-dir>/scripts/query_roadmap_graph.py --artifact <graph-artifact.json> files --path src
+python3 <skill-dir>/scripts/query_roadmap_graph.py --artifact <graph-artifact.json> search AuthService
+python3 <skill-dir>/scripts/query_roadmap_graph.py --artifact <graph-artifact.json> node path/or/symbol
+python3 <skill-dir>/scripts/query_roadmap_graph.py --artifact <graph-artifact.json> dependencies path/or/symbol
+python3 <skill-dir>/scripts/query_roadmap_graph.py --artifact <graph-artifact.json> dependents path/or/symbol
+python3 <skill-dir>/scripts/query_roadmap_graph.py --artifact <graph-artifact.json> callers AuthService
+python3 <skill-dir>/scripts/query_roadmap_graph.py --artifact <graph-artifact.json> callees AuthService
+python3 <skill-dir>/scripts/query_roadmap_graph.py --artifact <graph-artifact.json> impact AuthService --depth 2
+python3 <skill-dir>/scripts/query_roadmap_graph.py --artifact <graph-artifact.json> exports --path src
+python3 <skill-dir>/scripts/query_roadmap_graph.py --artifact <graph-artifact.json> routes
+```
+
+需要向 MCP client 暴露时，使用 stdio server wrapper：
+
+```bash
+python3 <skill-dir>/scripts/mcp_roadmap_graph.py --artifact <graph-artifact.json>
+```
+
+MCP tools:
+
+- `roadmap_graph_architecture`
+- `roadmap_graph_clusters`
+- `roadmap_graph_cycles`
+- `roadmap_graph_layers`
+- `roadmap_graph_hotspots`
+- `roadmap_graph_module`
+- `roadmap_graph_budget`
+- `roadmap_graph_files`
+- `roadmap_graph_search`
+- `roadmap_graph_node`
+- `roadmap_graph_dependencies`
+- `roadmap_graph_dependents`
+- `roadmap_graph_callers`
+- `roadmap_graph_callees`
+- `roadmap_graph_impact`
+- `roadmap_graph_exports`
+- `roadmap_graph_routes`
+
+设计边界：
+
+- `r0-roadmap` 负责更强的建图与架构推理算法。
+- MCP 的首要能力是暴露 `r0-roadmap` 的架构诊断：architecture clusters、SCC cycles、DAG layers、centrality、directory hotspots。
+- `callers` / `callees` / `exports` 是 Agent 便利查询，不是产品中心；它们必须携带 `provenance`、`confidence` 和 architecture context。
+- MCP server 只包裹 `graph-artifact` 和 `query_roadmap_graph.py`，不削弱 roadmap synthesis，也不照搬 codegraph 的符号图产品定位。
 
 ### Step 4: Systematic Reading
 

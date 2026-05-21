@@ -18,6 +18,15 @@ description: 把自然语言需求转换为结构化提示词 DSL，并尽量贴
 - 后端方案 DSL 至少要显式编码：数据流主链、禁止循环 IO、批量读写策略、扫库/扫缓存边界、缓存 TTL / 热点 Key 策略、幂等性、重试与超时、版本兼容、可观测性；To-C 场景再补限流/降级/熔断、防刷与 RT 约束。
 - 若输入信息不足以判断上述约束，只能写 `ASSUMPTION:` / `待确认`，不得伪造容量、QPS、RT 或存储选型。
 
+## MCP / Agent 工具协议需求兼容层
+- 当需求涉及 MCP、Claude Code / Cursor / Codex 等 Agent 工具协议、对外 tool 暴露、持续查询能力、索引产物查询、代码图查询时，必须把协议边界写进 DSL，而不是只写“增加接口”。
+- 对 `r0-roadmap` 相关需求，必须优先采用 artifact-first 设计：先生成 `graph-artifact-*.json`，再通过只读 MCP server 包裹查询能力；不要把 MCP 逻辑反向塞进 roadmap synthesis。
+- 对 `r0-roadmap` 的 MCP 需求，`SUCCESS_CRITERIA` 至少要覆盖：可生成 artifact、MCP `tools/list` 可发现工具、MCP `tools/call` 可调用核心工具、工具输出包含 `provenance` / `confidence`、代码变更后可通过重新生成 artifact 刷新查询结果。
+- 对 `r0-roadmap` 的能力描述必须突出其架构推理优势：architecture clusters、SCC cycles、DAG layers、centrality、directory hotspots 是主能力；`callers` / `callees` / `exports` 只是 Agent 便利查询。
+- 若参考 `codegraph` 一类项目，只能吸收 MCP 工具面、节点/边模型、文件索引、provenance、adaptive budget 和 Agent 查询体验；不得把 `r0-roadmap` 降级成单纯符号图产品。
+- DSL 中建议把这类需求拆成 `Generate Artifact -> Query CLI -> MCP Server -> Client Smoke -> Docs` 的任务 DAG，并把 `tools/list` 与 `tools/call` smoke test 写入验证标准。
+- 若目标是接入外部 Agent，必须要求给出 stdio MCP 启动命令和 JSON 配置示例；如果存在多项目查询或动态 artifact 发现需求，则必须写成显式后续阶段，不要默认承诺。
+
 ## 核心职责
 - 将用户的自然语言目标压缩成可执行的提示词 DSL，而不是普通方案描述。
 - 优先复用模板骨架，保留 `0` 到 `14` 的章节顺序与约束语义。

@@ -103,7 +103,21 @@ class Symbol:
     name: str
     kind: str
     line: int | None = None
+    end_line: int | None = None
     complexity: int = 0
+    is_exported: bool = False
+    calls: list[dict[str, object]] = field(default_factory=list)
+
+
+@dataclass
+class RouteSignal:
+    framework: str
+    method: str
+    path: str
+    handler: str
+    line: int
+    confidence: str
+    provenance: str
 
 
 @dataclass
@@ -115,6 +129,7 @@ class FileReport:
     layer: str
     imports: list[str] = field(default_factory=list)
     symbols: list[Symbol] = field(default_factory=list)
+    routes: list[RouteSignal] = field(default_factory=list)
     entry_score: int = 0
     errors: list[str] = field(default_factory=list)
 
@@ -129,6 +144,33 @@ class ResolvedEdge:
     to_path: str | None
     imported: str
     status: str
+
+
+@dataclass
+class GraphNode:
+    id: str
+    kind: str
+    name: str
+    qualified_name: str
+    file_path: str
+    language: str
+    layer: str
+    line_start: int | None = None
+    line_end: int | None = None
+    provenance: str = "structural-scan"
+    confidence: str = "medium"
+    metadata: dict[str, object] = field(default_factory=dict)
+
+
+@dataclass
+class GraphEdge:
+    source: str
+    target: str
+    kind: str
+    provenance: str
+    confidence: str
+    line: int | None = None
+    metadata: dict[str, object] = field(default_factory=dict)
 
 
 class UnionFind:
@@ -163,6 +205,8 @@ class PythonVisitor(ast.NodeVisitor):
     def __init__(self) -> None:
         self.imports: list[str] = []
         self.symbols: list[Symbol] = []
+        self.current_symbol: Symbol | None = None
+        self.class_depth = 0
 
     def visit_Import(self, node: ast.Import) -> None:
         self.imports.extend(alias.name for alias in node.names)
@@ -175,16 +219,84 @@ class PythonVisitor(ast.NodeVisitor):
             self.imports.append(prefix or ".")
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
-        self.symbols.append(Symbol(node.name, "class", node.lineno, complexity=_complexity(node)))
+        symbol = Symbol(
+            node.name,
+            "class",
+            node.lineno,
+            getattr(node, "end_lineno", None),
+            complexity=_complexity(node),
+            is_exported=not node.name.startswith("_"),
+        )
+        self.symbols.append(symbol)
+        self.class_depth += 1
         self.generic_visit(node)
+        self.class_depth -= 1
 
     def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
-        self.symbols.append(Symbol(node.name, "function", node.lineno, complexity=_complexity(node)))
-        self.generic_visit(node)
+        self._visit_function(node, "method" if self.class_depth else "function")
 
     def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
-        self.symbols.append(Symbol(node.name, "async_function", node.lineno, complexity=_complexity(node)))
+        self._visit_function(node, "async_method" if self.class_depth else "async_function")
+
+    def visit_Call(self, node: ast.Call) -> None:
+        if self.current_symbol is not None:
+            name = python_call_name(node.func)
+            if name and not is_ignorable_call(name):
+                self.current_symbol.calls.append({"name": name, "line": node.lineno})
         self.generic_visit(node)
+
+    def _visit_function(self, node: ast.FunctionDef | ast.AsyncFunctionDef, kind: str) -> None:
+        symbol = Symbol(
+            node.name,
+            kind,
+            node.lineno,
+            getattr(node, "end_lineno", None),
+            complexity=_complexity(node),
+            is_exported=not node.name.startswith("_"),
+        )
+        self.symbols.append(symbol)
+        previous = self.current_symbol
+        self.current_symbol = symbol
+        self.generic_visit(node)
+        self.current_symbol = previous
+
+
+def python_call_name(node: ast.AST) -> str:
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        base = python_call_name(node.value)
+        return f"{base}.{node.attr}" if base else node.attr
+    return ""
+
+
+IGNORABLE_CALLS = {
+    "print",
+    "len",
+    "str",
+    "int",
+    "float",
+    "bool",
+    "list",
+    "dict",
+    "set",
+    "tuple",
+    "range",
+    "enumerate",
+    "isinstance",
+    "issubclass",
+    "super",
+    "getattr",
+    "setattr",
+    "hasattr",
+    "open",
+    "json.dumps",
+    "json.loads",
+}
+
+
+def is_ignorable_call(name: str) -> bool:
+    return name in IGNORABLE_CALLS or name.split(".", 1)[0] in {"self", "cls"}
 
 
 def _complexity(node: ast.AST) -> int:
@@ -259,6 +371,107 @@ def entry_score(path: Path) -> int:
     return score
 
 
+PY_ROUTE_DECORATOR_RE = re.compile(
+    r"^\s*@(?P<prefix>\w+(?:\.\w+)*)\.(?P<method>get|post|put|delete|patch|route|websocket)\(\s*['\"](?P<path>[^'\"]+)['\"]",
+    re.IGNORECASE | re.MULTILINE,
+)
+PY_DEF_AFTER_RE = re.compile(r"^\s*(?:async\s+)?def\s+(?P<handler>[A-Za-z_][\w]*)\s*\(", re.MULTILINE)
+PY_DJANGO_PATH_RE = re.compile(
+    r"\b(?:path|re_path)\(\s*['\"](?P<path>[^'\"]+)['\"]\s*,\s*(?P<handler>[A-Za-z_][\w.]*)?",
+)
+JS_ROUTE_RE = re.compile(
+    r"(?P<prefix>\b(?:app|router|server|r))\.(?P<method>get|post|put|delete|patch|use|all)\(\s*['\"](?P<path>[^'\"]+)['\"]\s*,\s*(?P<handler>[A-Za-z_$][\w$]*)?",
+    re.IGNORECASE,
+)
+GO_ROUTE_RE = re.compile(
+    r"\b(?P<prefix>\w+)\.(?P<method>GET|POST|PUT|DELETE|PATCH|HandleFunc|Handle)\(\s*['\"](?P<path>[^'\"]+)['\"]\s*,\s*(?P<handler>[A-Za-z_][\w]*)?",
+)
+SPRING_ROUTE_RE = re.compile(
+    r"@(?P<method>GetMapping|PostMapping|PutMapping|DeleteMapping|PatchMapping|RequestMapping)\(\s*(?:value\s*=\s*)?['\"](?P<path>[^'\"]+)['\"]",
+    re.MULTILINE,
+)
+
+
+def detect_routes(rel: Path, text: str, language: str) -> list[RouteSignal]:
+    routes: list[RouteSignal] = []
+    offsets = line_offsets(text)
+    if language == "python":
+        for match in PY_ROUTE_DECORATOR_RE.finditer(text):
+            tail = text[match.end() : match.end() + 400]
+            handler_match = PY_DEF_AFTER_RE.search(tail)
+            prefix = match.group("prefix").lower()
+            method = match.group("method").upper()
+            framework = "fastapi/flask"
+            if method == "WEBSOCKET":
+                framework = "fastapi"
+            elif method == "ROUTE" or "blueprint" in prefix:
+                framework = "flask"
+            handler = handler_match.group("handler") if handler_match else ""
+            routes.append(
+                RouteSignal(
+                    framework=framework,
+                    method=method,
+                    path=match.group("path"),
+                    handler=handler,
+                    line=line_for_offset(offsets, match.start()),
+                    confidence="medium" if handler else "low",
+                    provenance="framework-route-regex",
+                )
+            )
+        for match in PY_DJANGO_PATH_RE.finditer(text):
+            routes.append(
+                RouteSignal(
+                    framework="django",
+                    method="ROUTE",
+                    path=match.group("path"),
+                    handler=match.group("handler") or "",
+                    line=line_for_offset(offsets, match.start()),
+                    confidence="medium" if match.group("handler") else "low",
+                    provenance="framework-route-regex",
+                )
+            )
+    elif language in {"javascript", "typescript"}:
+        for match in JS_ROUTE_RE.finditer(text):
+            routes.append(
+                RouteSignal(
+                    framework="express-like",
+                    method=match.group("method").upper(),
+                    path=match.group("path"),
+                    handler=match.group("handler") or "",
+                    line=line_for_offset(offsets, match.start()),
+                    confidence="medium" if match.group("handler") else "low",
+                    provenance="framework-route-regex",
+                )
+            )
+    elif language == "go":
+        for match in GO_ROUTE_RE.finditer(text):
+            routes.append(
+                RouteSignal(
+                    framework="go-router-like",
+                    method=match.group("method").upper(),
+                    path=match.group("path"),
+                    handler=match.group("handler") or "",
+                    line=line_for_offset(offsets, match.start()),
+                    confidence="medium" if match.group("handler") else "low",
+                    provenance="framework-route-regex",
+                )
+            )
+    elif language == "java":
+        for match in SPRING_ROUTE_RE.finditer(text):
+            routes.append(
+                RouteSignal(
+                    framework="spring",
+                    method=match.group("method").replace("Mapping", "").upper() or "REQUEST",
+                    path=match.group("path"),
+                    handler="",
+                    line=line_for_offset(offsets, match.start()),
+                    confidence="low",
+                    provenance="framework-route-regex",
+                )
+            )
+    return routes[:100]
+
+
 def line_offsets(text: str) -> list[int]:
     return [0] + [index + 1 for index, char in enumerate(text) if char == "\n"]
 
@@ -284,8 +497,27 @@ def parse_python(path: Path, rel: Path, text: str) -> FileReport:
     visitor = PythonVisitor()
     visitor.visit(tree)
     report.imports = sorted(set(visitor.imports))
+    explicit_exports = python_all_exports(tree)
+    if explicit_exports:
+        for symbol in visitor.symbols:
+            symbol.is_exported = symbol.name in explicit_exports
     report.symbols = visitor.symbols
+    report.routes = detect_routes(rel, text, report.language)
     return report
+
+
+def python_all_exports(tree: ast.AST) -> set[str]:
+    exports: set[str] = set()
+    for node in getattr(tree, "body", []):
+        if not isinstance(node, ast.Assign):
+            continue
+        if not any(isinstance(target, ast.Name) and target.id == "__all__" for target in node.targets):
+            continue
+        if isinstance(node.value, (ast.List, ast.Tuple, ast.Set)):
+            for item in node.value.elts:
+                if isinstance(item, ast.Constant) and isinstance(item.value, str):
+                    exports.add(item.value)
+    return exports
 
 
 IMPORT_RE = re.compile(
@@ -306,6 +538,68 @@ SYMBOL_PATTERNS = [
     ("function", re.compile(r"^\s*fn\s+([A-Za-z_][\w]*)", re.MULTILINE)),
     ("class", re.compile(r"^\s*(?:public\s+)?class\s+([A-Za-z_][\w]*)", re.MULTILINE)),
 ]
+
+CALL_RE = re.compile(r"(?<![\w$])([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?)\s*\(")
+CALL_SKIP = {
+    "if",
+    "for",
+    "while",
+    "switch",
+    "catch",
+    "function",
+    "return",
+    "typeof",
+    "sizeof",
+    "new",
+    "super",
+    "console.log",
+}
+
+
+def line_text_at(text: str, line: int | None) -> str:
+    if not line:
+        return ""
+    lines = text.splitlines()
+    if line < 1 or line > len(lines):
+        return ""
+    return lines[line - 1]
+
+
+def structural_exported(language: str, symbol: Symbol, text: str) -> bool:
+    line = line_text_at(text, symbol.line)
+    stripped = line.strip()
+    if language in {"javascript", "typescript"}:
+        return stripped.startswith("export ") or stripped.startswith("export default ")
+    if language == "go":
+        return bool(symbol.name[:1].isupper())
+    if language in {"swift", "kotlin", "java"}:
+        return stripped.startswith(("public ", "open "))
+    if language == "rust":
+        return stripped.startswith("pub ")
+    return False
+
+
+def detect_structural_calls(text: str, symbols: list[Symbol]) -> None:
+    lines = text.splitlines(keepends=True)
+    line_starts = [0]
+    running = 0
+    for line in lines:
+        running += len(line)
+        line_starts.append(running)
+    ordered = [symbol for symbol in symbols if symbol.line]
+    ordered.sort(key=lambda item: item.line or 0)
+    for index, symbol in enumerate(ordered):
+        start_line = symbol.line or 1
+        end_line = symbol.end_line or ((ordered[index + 1].line or start_line + 1) - 1 if index + 1 < len(ordered) else len(lines))
+        start = line_starts[max(start_line - 1, 0)]
+        end = line_starts[min(max(end_line, start_line), len(line_starts) - 1)]
+        snippet = text[start:end]
+        snippet_offsets = line_offsets(snippet)
+        for match in CALL_RE.finditer(snippet):
+            name = match.group(1)
+            if name == symbol.name or name in CALL_SKIP or name.split(".", 1)[0] in CALL_SKIP:
+                continue
+            symbol.calls.append({"name": name, "line": start_line + line_for_offset(snippet_offsets, match.start()) - 1})
 
 
 def parse_go_imports(text: str) -> list[str]:
@@ -334,8 +628,13 @@ def parse_structural(path: Path, rel: Path, text: str) -> FileReport:
     symbols: list[Symbol] = []
     for kind, pattern in SYMBOL_PATTERNS:
         for match in pattern.finditer(text):
-            symbols.append(Symbol(match.group(1), kind, line_for_offset(offsets, match.start()), 1))
+            line = line_for_offset(offsets, match.start())
+            symbol = Symbol(match.group(1), kind, line, complexity=1)
+            symbol.is_exported = structural_exported(report.language, symbol, text)
+            symbols.append(symbol)
     report.symbols = sorted(symbols, key=lambda item: (item.line or 0, item.kind, item.name))
+    detect_structural_calls(text, report.symbols)
+    report.routes = detect_routes(rel, text, report.language)
     return report
 
 
@@ -679,6 +978,345 @@ def directory_hotspots(reports: list[FileReport]) -> list[dict[str, object]]:
     return sorted(rows, key=lambda item: (-int(item["score"]), str(item["path"])))[:30]
 
 
+def graph_node_id(kind: str, qualified_name: str) -> str:
+    return f"{kind}:{qualified_name}"
+
+
+def symbol_qualified_name(report: FileReport, symbol: Symbol) -> str:
+    line = symbol.line or 0
+    return f"{report.path}::{symbol.name}@{line}"
+
+
+def symbol_tail(name: str) -> str:
+    return name.rsplit(".", 1)[-1].rsplit("::", 1)[-1]
+
+
+def confidence_for_parser(parser: str) -> str:
+    if parser == "python-ast":
+        return "high"
+    if parser == "structural-scan":
+        return "medium"
+    return "low"
+
+
+def build_file_tree(reports: list[FileReport]) -> dict[str, object]:
+    root: dict[str, object] = {"name": ".", "type": "directory", "children": {}}
+    for report in sorted(reports, key=lambda item: item.path):
+        current = root
+        parts = PurePosixPath(report.path).parts
+        for part in parts[:-1]:
+            children = current.setdefault("children", {})
+            assert isinstance(children, dict)
+            current = children.setdefault(part, {"name": part, "type": "directory", "children": {}})
+            assert isinstance(current, dict)
+        children = current.setdefault("children", {})
+        assert isinstance(children, dict)
+        children[parts[-1]] = {
+            "name": parts[-1],
+            "type": "file",
+            "path": report.path,
+            "language": report.language,
+            "layer": report.layer,
+            "lines": report.lines,
+            "symbols": len(report.symbols),
+            "routes": len(report.routes),
+        }
+
+    def compact(node: dict[str, object]) -> dict[str, object]:
+        children = node.get("children")
+        if isinstance(children, dict):
+            node["children"] = [compact(child) for _, child in sorted(children.items())]
+        return node
+
+    return compact(root)
+
+
+def adaptive_output_budget(file_count: int) -> dict[str, object]:
+    if file_count < 500:
+        tier = "small"
+        return {"tier": tier, "max_files": 5, "max_symbols": 60, "max_edges": 120, "max_chars": 18000}
+    if file_count < 5000:
+        tier = "medium"
+        return {"tier": tier, "max_files": 8, "max_symbols": 120, "max_edges": 240, "max_chars": 26000}
+    if file_count < 15000:
+        tier = "large"
+        return {"tier": tier, "max_files": 12, "max_symbols": 180, "max_edges": 360, "max_chars": 36000}
+    return {"tier": "xlarge", "max_files": 16, "max_symbols": 240, "max_edges": 480, "max_chars": 42000}
+
+
+def choose_symbol_target(name: str, source_path: str, symbols_by_name: dict[str, list[tuple[str, str]]]) -> str | None:
+    candidates = symbols_by_name.get(name) or symbols_by_name.get(symbol_tail(name)) or []
+    if not candidates:
+        return None
+    for file_path, node_id in candidates:
+        if file_path == source_path:
+            return node_id
+    if len(candidates) == 1:
+        return candidates[0][1]
+    return None
+
+
+def build_graph_artifact(reports: list[FileReport], edges: list[ResolvedEdge], adjacency: dict[str, list[str]]) -> dict[str, object]:
+    nodes: list[GraphNode] = []
+    graph_edges: list[GraphEdge] = []
+    symbol_lookup: dict[tuple[str, str], str] = {}
+    symbols_by_name: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    file_node_ids: dict[str, str] = {}
+
+    for report in reports:
+        file_qn = report.path
+        file_id = graph_node_id("file", file_qn)
+        file_node_ids[report.path] = file_id
+        nodes.append(
+            GraphNode(
+                id=file_id,
+                kind="file",
+                name=PurePosixPath(report.path).name,
+                qualified_name=file_qn,
+                file_path=report.path,
+                language=report.language,
+                layer=report.layer,
+                line_start=1 if report.lines else None,
+                line_end=report.lines or None,
+                provenance=report.parser,
+                confidence=confidence_for_parser(report.parser),
+                metadata={"imports": len(report.imports), "symbols": len(report.symbols), "routes": len(report.routes), "score": report.score},
+            )
+        )
+        for symbol in report.symbols:
+            qn = symbol_qualified_name(report, symbol)
+            symbol_id = graph_node_id(symbol.kind, qn)
+            symbol_lookup[(report.path, symbol.name)] = symbol_id
+            symbols_by_name[symbol.name].append((report.path, symbol_id))
+            tail = symbol_tail(symbol.name)
+            if tail != symbol.name:
+                symbols_by_name[tail].append((report.path, symbol_id))
+            nodes.append(
+                GraphNode(
+                    id=symbol_id,
+                    kind=symbol.kind,
+                    name=symbol.name,
+                    qualified_name=qn,
+                    file_path=report.path,
+                    language=report.language,
+                    layer=report.layer,
+                    line_start=symbol.line,
+                    line_end=symbol.end_line or symbol.line,
+                    provenance=report.parser,
+                    confidence=confidence_for_parser(report.parser),
+                    metadata={"complexity": symbol.complexity, "is_exported": symbol.is_exported, "call_count": len(symbol.calls)},
+                )
+            )
+            graph_edges.append(
+                GraphEdge(
+                    source=file_id,
+                    target=symbol_id,
+                    kind="contains",
+                    provenance=report.parser,
+                    confidence=confidence_for_parser(report.parser),
+                    line=symbol.line,
+                )
+            )
+
+    for report in reports:
+        file_id = file_node_ids[report.path]
+        for symbol in report.symbols:
+            source_id = symbol_lookup.get((report.path, symbol.name))
+            if not source_id:
+                continue
+            if symbol.is_exported:
+                export_qn = f"{report.path}::export:{symbol.name}@{symbol.line or 0}"
+                export_id = graph_node_id("export", export_qn)
+                nodes.append(
+                    GraphNode(
+                        id=export_id,
+                        kind="export",
+                        name=symbol.name,
+                        qualified_name=export_qn,
+                        file_path=report.path,
+                        language=report.language,
+                        layer=report.layer,
+                        line_start=symbol.line,
+                        line_end=symbol.line,
+                        provenance=report.parser,
+                        confidence=confidence_for_parser(report.parser),
+                        metadata={"target": source_id},
+                    )
+                )
+                graph_edges.append(
+                    GraphEdge(
+                        source=file_id,
+                        target=export_id,
+                        kind="exports",
+                        provenance=report.parser,
+                        confidence=confidence_for_parser(report.parser),
+                        line=symbol.line,
+                    )
+                )
+                graph_edges.append(
+                    GraphEdge(
+                        source=export_id,
+                        target=source_id,
+                        kind="references",
+                        provenance=report.parser,
+                        confidence=confidence_for_parser(report.parser),
+                        line=symbol.line,
+                    )
+                )
+            for call in symbol.calls:
+                call_name = str(call.get("name", ""))
+                target_id = choose_symbol_target(call_name, report.path, symbols_by_name)
+                if not target_id or target_id == source_id:
+                    continue
+                graph_edges.append(
+                    GraphEdge(
+                        source=source_id,
+                        target=target_id,
+                        kind="calls",
+                        provenance=report.parser,
+                        confidence="high" if report.parser == "python-ast" else "low",
+                        line=int(call.get("line") or 0) or None,
+                        metadata={"call": call_name},
+                    )
+                )
+        for index, route in enumerate(report.routes, start=1):
+            qn = f"{report.path}::route:{route.method}:{route.path}@{route.line}"
+            route_id = graph_node_id("route", qn)
+            nodes.append(
+                GraphNode(
+                    id=route_id,
+                    kind="route",
+                    name=f"{route.method} {route.path}",
+                    qualified_name=qn,
+                    file_path=report.path,
+                    language=report.language,
+                    layer="api",
+                    line_start=route.line,
+                    line_end=route.line,
+                    provenance=route.provenance,
+                    confidence=route.confidence,
+                    metadata={"framework": route.framework, "handler": route.handler, "route_index": index},
+                )
+            )
+            graph_edges.append(
+                GraphEdge(
+                    source=file_id,
+                    target=route_id,
+                    kind="contains",
+                    provenance=route.provenance,
+                    confidence=route.confidence,
+                    line=route.line,
+                )
+            )
+            handler_id = choose_symbol_target(route.handler, report.path, symbols_by_name) if route.handler else None
+            if handler_id:
+                graph_edges.append(
+                    GraphEdge(
+                        source=route_id,
+                        target=handler_id,
+                        kind="references",
+                        provenance=route.provenance,
+                        confidence=route.confidence,
+                        line=route.line,
+                        metadata={"handler": route.handler},
+                    )
+                )
+
+    for edge in edges:
+        source = file_node_ids.get(edge.from_path, graph_node_id("file", edge.from_path))
+        if edge.to_path:
+            target = file_node_ids.get(edge.to_path, graph_node_id("file", edge.to_path))
+        else:
+            target = graph_node_id(edge.status, edge.imported)
+            nodes.append(
+                GraphNode(
+                    id=target,
+                    kind=edge.status,
+                    name=edge.imported,
+                    qualified_name=edge.imported,
+                    file_path="",
+                    language="unknown",
+                    layer="unknown",
+                    provenance="import-resolver",
+                    confidence="low",
+                )
+            )
+        graph_edges.append(
+            GraphEdge(
+                source=source,
+                target=target,
+                kind="imports",
+                provenance="import-resolver",
+                confidence="high" if edge.status == "resolved" else "low",
+                metadata={"imported": edge.imported, "status": edge.status},
+            )
+        )
+
+    node_seen: set[str] = set()
+    deduped_nodes = []
+    for node in nodes:
+        if node.id in node_seen:
+            continue
+        node_seen.add(node.id)
+        deduped_nodes.append(asdict(node))
+
+    return {
+        "schema_version": 1,
+        "purpose": "r0-roadmap queryable architecture graph artifact",
+        "node_model": ["file", "class", "function", "method", "async_function", "async_method", "interface", "struct", "protocol", "route", "export", "external", "unresolved_internal"],
+        "edge_model": ["contains", "calls", "imports", "exports", "references"],
+        "provenance_model": ["python-ast", "structural-scan", "import-resolver", "framework-route-regex"],
+        "nodes": deduped_nodes,
+        "edges": [asdict(edge) for edge in graph_edges],
+        "files": {
+            "tree": build_file_tree(reports),
+            "flat": [
+                {
+                    "path": report.path,
+                    "language": report.language,
+                    "layer": report.layer,
+                    "parser": report.parser,
+                    "lines": report.lines,
+                    "symbols": len(report.symbols),
+                    "imports": len(report.imports),
+                    "routes": len(report.routes),
+                    "exports": sum(1 for symbol in report.symbols if symbol.is_exported),
+                    "calls": sum(len(symbol.calls) for symbol in report.symbols),
+                    "entry_score": report.entry_score,
+                }
+                for report in sorted(reports, key=lambda item: item.path)
+            ],
+        },
+        "framework_routes": [asdict(route) | {"file": report.path} for report in reports for route in report.routes],
+        "query_surface": {
+            "capabilities": [
+                "architecture",
+                "clusters",
+                "cycles",
+                "layers",
+                "hotspots",
+                "module",
+                "files",
+                "search",
+                "node",
+                "dependencies",
+                "dependents",
+                "callers",
+                "callees",
+                "impact",
+                "exports",
+                "routes",
+                "budget",
+            ],
+            "budget": adaptive_output_budget(len(reports)),
+            "notes": [
+                "This query surface is generated after r0-roadmap analysis; architecture diagnostics are first-class MCP evidence, not secondary metadata.",
+                "Use provenance and confidence before treating route or structural-scan signals as facts.",
+            ],
+        },
+    }
+
+
 def summarize(root: Path, reports: list[FileReport], include_full_files: bool) -> dict[str, object]:
     languages = Counter(report.language for report in reports)
     layers = Counter(report.layer for report in reports)
@@ -691,6 +1329,35 @@ def summarize(root: Path, reports: list[FileReport], include_full_files: bool) -
     unresolved_internal = [edge for edge in edges if edge.status == "unresolved_internal"]
     adjacency = build_adjacency((report.path for report in reports), edges)
     sccs = strongly_connected_components(adjacency)
+    clusters = architecture_clusters(reports, edges)
+    scc_rows = [{"size": len(component), "files": component[:50], "truncated": len(component) > 50} for component in sccs[:30]]
+    dag_rows = dag_layers(adjacency, sccs)
+    central_rows = centrality(adjacency)
+    directory_rows = directory_hotspots(reports)
+    graph_artifact = build_graph_artifact(reports, edges, adjacency)
+    graph_artifact["roadmap_diagnostics"] = {
+        "summary": {
+            "file_count": len(reports),
+            "languages": dict(languages.most_common()),
+            "layers": dict(layers.most_common()),
+            "parsers": dict(parsers.most_common()),
+            "resolved_edge_count": len(resolved_edges),
+            "unresolved_internal_count": len(unresolved_internal),
+            "external_import_count": sum(1 for edge in edges if edge.status == "external"),
+        },
+        "architecture_clusters": clusters,
+        "strongly_connected_components": scc_rows,
+        "dag_layers": dag_rows,
+        "centrality": central_rows,
+        "directory_hotspots": directory_rows,
+        "diagnostic_model": [
+            "architecture_clusters",
+            "strongly_connected_components",
+            "dag_layers",
+            "centrality",
+            "directory_hotspots",
+        ],
+    }
     summary: dict[str, object] = {
         "root": str(root),
         "file_count": len(reports),
@@ -707,11 +1374,12 @@ def summarize(root: Path, reports: list[FileReport], include_full_files: bool) -
             "resolved_edges": [asdict(edge) for edge in resolved_edges[:500]],
             "unresolved_internal": [asdict(edge) for edge in unresolved_internal[:100]],
         },
-        "architecture_clusters": architecture_clusters(reports, edges),
-        "strongly_connected_components": [{"size": len(component), "files": component[:50], "truncated": len(component) > 50} for component in sccs[:30]],
-        "dag_layers": dag_layers(adjacency, sccs),
-        "centrality": centrality(adjacency),
-        "directory_hotspots": directory_hotspots(reports),
+        "architecture_clusters": clusters,
+        "strongly_connected_components": scc_rows,
+        "dag_layers": dag_rows,
+        "centrality": central_rows,
+        "directory_hotspots": directory_rows,
+        "graph_artifact": graph_artifact,
         "files_omitted": not include_full_files,
     }
     if include_full_files:
@@ -731,6 +1399,7 @@ def table(rows: Iterable[Iterable[object]], headers: list[str]) -> str:
 def render_markdown(summary: dict[str, object]) -> str:
     graph = summary["dependency_graph"]
     central = summary["centrality"]
+    query_surface = summary["graph_artifact"]["query_surface"]
     lines = [
         "# AST 架构分析报告",
         "",
@@ -739,6 +1408,7 @@ def render_markdown(summary: dict[str, object]) -> str:
         f"- Parsers: `{json.dumps(summary['parsers'], ensure_ascii=False)}`",
         f"- Resolved dependency edges: `{graph['resolved_edge_count']}`",
         f"- Unresolved internal imports: `{graph['unresolved_internal_count']}`",
+        f"- Query budget: `{json.dumps(query_surface['budget'], ensure_ascii=False)}`",
         "",
         "## 语言分布",
         "",
@@ -814,6 +1484,18 @@ def render_markdown(summary: dict[str, object]) -> str:
     else:
         lines.append("- 无已解析内部依赖边样本。")
 
+    lines.extend(["", "## Framework-aware Routes", ""])
+    routes = summary["graph_artifact"]["framework_routes"]
+    if routes:
+        lines.append(table(((route["file"], route["framework"], route["method"], route["path"], route["handler"], route["confidence"]) for route in routes[:30]), ["File", "Framework", "Method", "Path", "Handler", "Confidence"]))
+    else:
+        lines.append("- 未识别到 framework route 信号。")
+
+    lines.extend(["", "## Query Surface", ""])
+    lines.append(f"- Capabilities: `{', '.join(query_surface['capabilities'])}`")
+    lines.append(f"- Adaptive budget: `{json.dumps(query_surface['budget'], ensure_ascii=False)}`")
+    lines.append("- 产物中的 `graph_artifact` 保留 node/edge/provenance/confidence/files/routes，可由 `query_roadmap_graph.py` 或后续 MCP wrapper 查询。")
+
     lines.extend(
         [
             "",
@@ -821,6 +1503,7 @@ def render_markdown(summary: dict[str, object]) -> str:
             "",
             "- `python-ast` 代表通过 Python 标准库 AST 解析得到的结构信号。",
             "- `structural-scan` 代表无外部依赖的轻量结构扫描，适合作为 roadmap 的辅助证据，不等同完整语言 AST。",
+            "- `provenance` / `confidence` 用于区分 AST、结构扫描、import resolver、framework route regex 等证据来源。",
             "- 并查集用于聚合弱连接架构簇；Tarjan SCC 用于识别循环依赖；DAG 分层用于辅助判断控制入口到依赖层的方向。",
             "- Roadmap 正文应把本报告作为证据输入之一，并继续读取关键文件确认控制流与功能职责。",
         ]
@@ -836,6 +1519,9 @@ def write_outputs(summary: dict[str, object], output_dir: Path, fmt: str) -> lis
         json_path = output_dir / f"ast-architecture-{stamp}.json"
         json_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
         outputs.append(json_path)
+        graph_path = output_dir / f"graph-artifact-{stamp}.json"
+        graph_path.write_text(json.dumps(summary["graph_artifact"], ensure_ascii=False, indent=2), encoding="utf-8")
+        outputs.append(graph_path)
     if fmt in {"markdown", "both"}:
         md_path = output_dir / f"ast-architecture-{stamp}.md"
         md_path.write_text(render_markdown(summary), encoding="utf-8")
