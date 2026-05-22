@@ -77,6 +77,9 @@ get_remote_url() {
     github)
       printf '%s' "${R0_REMOTE_URL_GITHUB:-https://github.com/boogieLing/R0SkillsMan.git}"
       ;;
+    mirror-a|mirror-a-legacy)
+      printf '%s' "${R0_REMOTE_URL_MIRROR_A:-${R0_REMOTE_URL_MIRROR_A_LEGACY:-https://github.com/boogieLing/R0SkillsMan.git}}"
+      ;;
     origin)
       printf '%s' "${R0_REMOTE_URL_ORIGIN:-https://github.com/boogieLing/R0SkillsMan.git}"
       ;;
@@ -98,7 +101,7 @@ usage() {
 
 说明:
   - 可直接通过 curl 管道执行，首次执行会先安装为 ~/.local/bin/skills_man 命令
-  - 默认先从 github/main 拉取；若无权限或失败，会立刻尝试 origin、mirror-b
+  - 默认先从 github/main 拉取；若无权限或失败，会立刻尝试 mirror-a-legacy、origin、mirror-b
   - 若直接从本地 skill 仓库执行脚本，默认复用当前仓库，兼容旧版直接执行方式
   - 若已存在旧 skill 软链，默认反推出旧安装仓库并复用
   - 若安装目录已有 skill 仓库，默认更新；可显式选择跳过或覆盖
@@ -107,7 +110,7 @@ usage() {
 
 默认值:
   remote      github
-              拉取失败时自动按 github -> origin -> mirror-b 回退
+              拉取失败时自动按 github -> mirror-a-legacy -> origin -> mirror-b 回退
   branch      main
   install-dir ~/.local/share/r0-skills
               直接本地仓库执行或检测到旧软链时，会自动复用对应仓库
@@ -128,6 +131,9 @@ usage() {
   CODEX_SKILLS_DIR       覆盖 Codex skill 目录
   CLAUDE_SKILLS_DIR      覆盖 Claude skill 目录
   R0_REMOTE_URL_GITHUB   覆盖 github 仓库地址
+  R0_REMOTE_URL_MIRROR_A    覆盖 mirror-a-legacy 仓库地址
+  R0_REMOTE_URL_MIRROR_A_LEGACY
+                         覆盖 mirror-a-legacy 仓库地址
   R0_REMOTE_URL_ORIGIN   覆盖 origin 仓库地址
   R0_REMOTE_URL_MIRROR_B   覆盖 mirror-b 仓库地址
 EOF
@@ -161,7 +167,7 @@ quick_start_has_arg() {
 ensure_remote_known() {
   if ! get_remote_url "$REMOTE" >/dev/null; then
     echo "未知远端: $REMOTE" >&2
-    echo "可用远端: github / origin / mirror-b" >&2
+    echo "可用远端: github / mirror-a-legacy / mirror-a / origin / mirror-b" >&2
     exit 1
   fi
 }
@@ -169,7 +175,7 @@ ensure_remote_known() {
 build_remote_candidates() {
   local name existing item
   REMOTE_CANDIDATES=()
-  for name in "$REMOTE" github origin mirror-b; do
+  for name in "$REMOTE" github mirror-a-legacy origin mirror-b; do
     get_remote_url "$name" >/dev/null || continue
     existing="false"
     if (( ${#REMOTE_CANDIDATES[@]} > 0 )); then
@@ -381,7 +387,7 @@ install_command_tool() {
 ensure_repo_remotes() {
   local repo_dir="$1"
   local name url
-  for name in github origin mirror-b; do
+  for name in github mirror-a-legacy origin mirror-b; do
     url="$(get_remote_url "$name")"
     if git -C "$repo_dir" remote get-url "$name" >/dev/null 2>&1; then
       git -C "$repo_dir" remote set-url "$name" "$url"

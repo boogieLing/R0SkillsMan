@@ -24,6 +24,68 @@ DRY_RUN="false"
 NAME=""
 BACKUP_ROOT=""
 SOURCE_SKILL_COUNT=0
+declare -a PULL_REMOTE_CANDIDATES=()
+
+get_remote_url() {
+  case "$1" in
+    github)
+      printf '%s' "${R0_REMOTE_URL_GITHUB:-https://github.com/boogieLing/R0SkillsMan.git}"
+      ;;
+    mirror-a|mirror-a-legacy)
+      printf '%s' "${R0_REMOTE_URL_MIRROR_A:-${R0_REMOTE_URL_MIRROR_A_LEGACY:-https://github.com/boogieLing/R0SkillsMan.git}}"
+      ;;
+    origin)
+      printf '%s' "${R0_REMOTE_URL_ORIGIN:-https://github.com/boogieLing/R0SkillsMan.git}"
+      ;;
+    mirror-b)
+      printf '%s' "${R0_REMOTE_URL_MIRROR_B:-https://github.com/boogieLing/R0SkillsMan.git}"
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+}
+
+ensure_repo_remotes() {
+  local name url
+  for name in github mirror-a-legacy origin mirror-b; do
+    url="$(get_remote_url "$name")"
+    if git -C "$ROOT_DIR" remote get-url "$name" >/dev/null 2>&1; then
+      git -C "$ROOT_DIR" remote set-url "$name" "$url"
+    else
+      git -C "$ROOT_DIR" remote add "$name" "$url"
+    fi
+  done
+}
+
+current_branch() {
+  git -C "$ROOT_DIR" rev-parse --abbrev-ref HEAD
+}
+
+update_repo_with_fallback() {
+  local branch remote remote_ref
+  branch="$(current_branch)"
+  if [[ "$branch" == "HEAD" ]]; then
+    echo "当前处于 detached HEAD，无法执行 --pull 更新。" >&2
+    exit 5
+  fi
+
+  ensure_repo_remotes
+  PULL_REMOTE_CANDIDATES=(github mirror-a-legacy origin mirror-b)
+  for remote in "${PULL_REMOTE_CANDIDATES[@]}"; do
+    remote_ref="refs/remotes/$remote/$branch"
+    echo "fetch_attempt_remote=$remote"
+    if git -C "$ROOT_DIR" fetch --prune "$remote" "+refs/heads/$branch:$remote_ref"; then
+      echo "selected_remote=$remote"
+      git -C "$ROOT_DIR" merge --ff-only "$remote_ref"
+      return
+    fi
+    echo "fetch_attempt_failed=$remote" >&2
+  done
+
+  echo "所有远端 fetch 均失败: ${PULL_REMOTE_CANDIDATES[*]}" >&2
+  exit 6
+}
 
 usage() {
   cat <<'EOF'
@@ -32,6 +94,7 @@ usage() {
 
 说明:
   - 一次完成命名初始化、r0push 固定、skill 同步与链接校验
+  - --pull 会先按 github -> mirror-a-legacy -> origin -> mirror-b 更新当前分支
   - 默认前缀回退链：--name -> git user.name -> git user.email local-part -> ouo
   - 默认会阻断 dirty worktree；如确认要继续，请显式传 --allow-dirty
 
@@ -39,6 +102,11 @@ usage() {
   CODEX_SKILLS_DIR   覆盖 Codex 技能安装目录（默认: ~/.codex/skills）
   CLAUDE_SKILLS_DIR  覆盖 Claude 技能安装目录（默认: ~/.claude/skills）
   LOCAL_BIN_DIR      覆盖 push 工具固定目录（默认: ~/.local/bin）
+  R0_REMOTE_URL_GITHUB       覆盖 github 仓库地址
+  R0_REMOTE_URL_MIRROR_A        覆盖 mirror-a-legacy 仓库地址
+  R0_REMOTE_URL_MIRROR_A_LEGACY  覆盖 mirror-a-legacy 仓库地址
+  R0_REMOTE_URL_ORIGIN       覆盖 origin 仓库地址
+  R0_REMOTE_URL_MIRROR_B       覆盖 mirror-b 仓库地址
 EOF
 }
 
@@ -114,7 +182,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ "$WITH_PULL" == "true" ]]; then
-  git -C "$ROOT_DIR" pull --ff-only
+  update_repo_with_fallback
 fi
 
 declare -a INIT_CMD=("python3" "$ROOT_DIR/scripts/init_skill_namespace.py" "--repo-root" "$ROOT_DIR")

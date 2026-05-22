@@ -104,14 +104,14 @@ curl -fsSL "https://f.shine-shy.com/skills_man.sh" | bash -s --
 默认行为：
 
 - 先安装命令工具到 `~/.local/bin/skills_man`
-- 默认先从远端 `github` 拉取；如果 GitHub SSH 无权限或失败，会立即尝试 `origin`、`mirror-b`
+- 默认先从远端 `github` 拉取；如果 GitHub SSH 无权限或失败，会立即尝试 `mirror-a-legacy`、`origin`、`mirror-b`
 - 默认分支 `main`
 - 默认安装到 `~/.local/share/r0-skills`
 - 如果直接从本地 skill 仓库执行 `scripts/install_and_quick_start.sh`，默认复用当前仓库，兼容旧版直接执行方式
 - 如果检测到 Codex / Claude skill 软链已经指向旧安装仓库，默认反推出并复用该仓库
 - 本地没有仓库时先 clone
 - 安装目录已有 skill 仓库时默认更新；可显式跳过或覆盖
-- clone / fetch 会按 `github -> origin -> mirror-b` 做远端回退，并输出实际选中的 `selected_remote`
+- clone / fetch 会按 `github -> mirror-a-legacy -> origin -> mirror-b` 做远端回退，并输出实际选中的 `selected_remote`
 - 拉取成功后自动继续执行仓库内的 `scripts/quick_start.sh`
 - 如果旧安装仓库存在未提交改动，脚本会在 quick start 前停止，并输出 `git status`、`git stash`、`--allow-dirty` 处理指引
 
@@ -120,6 +120,7 @@ curl -fsSL "https://f.shine-shy.com/skills_man.sh" | bash -s --
 ```bash
 curl -fsSL "https://f.shine-shy.com/skills_man.sh" | bash -s --
 curl -fsSL "https://f.shine-shy.com/skills_man.sh" | bash -s -- --name demo
+curl -fsSL "https://f.shine-shy.com/skills_man.sh" | bash -s -- --remote mirror-a-legacy --branch main --allow-dirty
 curl -fsSL "https://f.shine-shy.com/skills_man.sh" | bash -s -- --remote mirror-b --branch main --allow-dirty
 skills_man install --overwrite
 skills_man install --update-existing
@@ -128,9 +129,10 @@ skills_man uninstall
 ./scripts/install_and_quick_start.sh --dry-run
 ```
 
-当前仓库已配置的三个远端是：
+当前仓库已配置的四个标准远端是：
 
 - `github`
+- `mirror-a-legacy`
 - `origin`
 - `mirror-b`
 
@@ -234,7 +236,7 @@ python3 scripts/init_skill_namespace.py --name demo --allow-dirty
 
 说明：
 
-- `--pull`：同步前先拉取最新仓库内容
+- `--pull`：同步前按 `github -> mirror-a-legacy -> origin -> mirror-b` 拉取最新仓库内容
 - `--allow-partial`：明确允许只同步当前仓库中的部分 `<prefix>-*` skill
 
 ### 6. 验证安装状态
@@ -521,7 +523,7 @@ bash scripts/sync_all_remotes.sh --branch main --dry-run
 
 说明：
 
-- 当前标准三端为 `github`、`origin`、`mirror-b`；不传 `--remote` 时脚本会同步到所有已配置远端
+- 当前标准四端为 `github`、`mirror-a-legacy`、`origin`、`mirror-b`；不传 `--remote` 时脚本会同步到所有已配置远端
 - 脚本会先检查当前仓库是否像一个“完整 skill 来源”
 - detached HEAD 下若显式传 `--branch <name>`，upstream behind 检查会绑定到该目标分支，而不是当前 `HEAD`
 - `--dry-run` 会逐个远端汇总 DNS / transport 预检结果，并输出对应的 `git push` 计划；若任一远端失败，会在汇总后统一阻断
