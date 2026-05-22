@@ -6,8 +6,6 @@
 
 ## 项目定位
 
-![r0-skills 当前能力地图](docs/assets/r0-skills-system-map.svg)
-
 - `r0-*` 目录是各个 skill 的源码目录。
 - `shared/` 放跨 skill 复用的统一契约。
 - `scripts/` 放安装、同步、初始化和校验脚本。
@@ -35,8 +33,6 @@
 
 ## Skill 地图
 
-![r0-skills Skill 地图](docs/assets/r0-skills-skill-map.svg)
-
 这 10 个 skill 可以按三条主线理解：
 
 - 工程交付：`r0-request`、`r0-restrict`、`r0-work`、`r0-review`、`r0-submit`
@@ -45,28 +41,28 @@
 
 ### 工程实施与提交流程
 
-| Skill | 作用 |
-| --- | --- |
-| `r0-request` | 把自然语言需求整理成结构化执行 DSL，抽取目标、成功标准、范围、约束、任务 DAG、验证系统和交付格式；后端方案会融合 `r0-restrict` 的数据流、IO、依赖与 To-C 约束，并通过脚本保存与校验 `./r0/request/` 文档。 |
-| `r0-restrict` | 后端方案约束与技术评审层，强制从数据流转、IO 操作、组件依赖三维推演，覆盖 DB/Redis/RPC/MQ/定时任务/分布式锁/高并发、防刷、兼容性、降级和可观测性，可嵌入 `r0-request`、`r0-work`、`r0-review`。 |
-| `r0-work` | 长时间工程实施 skill，负责范围锁定、git baseline、分阶段实现、编译验证、失败控制与自动修复闭环；内置语言参考约束（Go/Python/Rust/Swift）和方法注释、逻辑注释、复杂度检查脚本，用于把实现质量门禁前置。 |
-| `r0-review` | 结构化代码审查 skill，面向变更代码、脚本和交付产物做 bug、回归、安全、复杂度、可维护性和测试缺口检查；强调 findings-first 输出，并把重要审查记录沉淀到 `./r0/review/`。 |
-| `r0-submit` | 提交与推送安全收尾 skill，负责提交范围核查、review-before-push、提交记录、远端分支快照和安全调用 `r0push`；`r0push` 会选择推送 remote、识别目标分支、生成 source branch，并给出 GitHub PR / GitLab MR 路由。 |
+| Skill | 配图 | 作用 |
+| --- | --- | --- |
+| `r0-request` | <img src="docs/assets/imagegen/r0-request.jpg" alt="r0-request structured planning technical diagram" width="260"> | 把自然语言需求整理成结构化执行 DSL，抽取目标、成功标准、范围、约束、任务 DAG、验证系统和交付格式；后端方案会融合 `r0-restrict` 的数据流、IO、依赖与 To-C 约束，并通过脚本保存与校验 `./r0/request/` 文档。 |
+| `r0-restrict` | <img src="docs/assets/imagegen/r0-restrict.jpg" alt="r0-restrict backend guardrails technical diagram" width="260"> | 后端方案约束与技术评审层，强制从数据流转、IO 操作、组件依赖三维推演，覆盖 DB/Redis/RPC/MQ/定时任务/分布式锁/高并发、防刷、兼容性、降级和可观测性，可嵌入 `r0-request`、`r0-work`、`r0-review`。 |
+| `r0-work` | <img src="docs/assets/imagegen/r0-work.jpg" alt="r0-work execution loop technical diagram" width="260"> | 长时间工程实施 skill，负责范围锁定、git baseline、分阶段实现、编译验证、失败控制与自动修复闭环；内置语言参考约束（Go/Python/Rust/Swift）和方法注释、逻辑注释、复杂度检查脚本，用于把实现质量门禁前置。 |
+| `r0-review` | <img src="docs/assets/imagegen/r0-review.jpg" alt="r0-review findings technical diagram" width="260"> | 结构化代码审查 skill，面向变更代码、脚本和交付产物做 bug、回归、安全、复杂度、可维护性和测试缺口检查；强调 findings-first 输出，并把重要审查记录沉淀到 `./r0/review/`。 |
+| `r0-submit` | <img src="docs/assets/imagegen/r0-submit.jpg" alt="r0-submit multi-remote delivery technical diagram" width="260"> | 提交与推送安全收尾 skill，负责提交范围核查、review-before-push、提交记录、远端分支快照和安全调用 `r0push`；`r0push` 会选择推送 remote、识别目标分支、生成 source branch，并给出 GitHub PR / GitLab MR 路由。 |
 
 ### 代码阅读与架构理解
 
-| Skill | 作用 |
-| --- | --- |
-| `r0-roadmap` | 项目/目录架构阅读与 roadmap 生成 skill，融合原 `r0-read` 的系统化读代码流程；使用 AST、结构扫描、依赖图、并查集、Tarjan SCC、DAG 分层、中心性和目录热区分析入口、模块、依赖、职责与功能流，并输出 `./r0/roadmap/` 文档、`graph-artifact-*.json` 查询产物、stdio MCP 查询服务和可选 `AGENTS.md` 摘要。 |
-| `r0-question` | 低 token 的中文探索式问答、联网真源检索、问题挖掘、脑暴、思路分析与方案扩展 skill，适合把模糊问题拆成 `Task / Context / Constraints / Output`、前提、变量、真实外部信号、方向选项、取舍判断和下一步行动；会检索官方资料、GitHub、Reddit、论坛等来源，不默认改代码。 |
+| Skill | 配图 | 作用 |
+| --- | --- | --- |
+| `r0-roadmap` | <img src="docs/assets/imagegen/r0-roadmap.jpg" alt="r0-roadmap codebase graph technical diagram" width="260"> | 项目/目录架构阅读与 roadmap 生成 skill，融合原 `r0-read` 的系统化读代码流程；使用 AST、结构扫描、依赖图、并查集、Tarjan SCC、DAG 分层、中心性和目录热区分析入口、模块、依赖、职责与功能流，并输出 `./r0/roadmap/` 文档、`graph-artifact-*.json` 查询产物、stdio MCP 查询服务和可选 `AGENTS.md` 摘要。 |
+| `r0-question` | <img src="docs/assets/imagegen/r0-question.jpg" alt="r0-question research graph technical diagram" width="260"> | 低 token 的中文探索式问答、联网真源检索、问题挖掘、脑暴、思路分析与方案扩展 skill，适合把模糊问题拆成 `Task / Context / Constraints / Output`、前提、变量、真实外部信号、方向选项、取舍判断和下一步行动；会检索官方资料、GitHub、Reddit、论坛等来源，不默认改代码。 |
 
 ### 运营与专项场景
 
-| Skill | 作用 |
-| --- | --- |
-| `r0-skill-man` | 本地 skill 生态治理与日常维护 skill，用于清理废弃技能、巡检 shared contract、本地记录路径、摘要卡片约束和同步漂移；提供 `check_r0_shared_contract.py`、`auto_evolve_r0_skills.py`、`sync_r0_skills.py` 等治理脚本，并沉淀 bad case / maintenance 证据。 |
-| `r0-tech-graph` | 技术架构图生成 skill，面向系统架构、流程架构、数据流、Agent 架构、部署图和拓扑图；默认产出浅色、自包含 HTML，配套 SVG 模板生成、箭头吸附、布局校验、HTML 包装、inline SVG 提取和可选 PNG 导出。 |
-| `r0-writer` | 项目化长文写作 skill，面向公众号、技术分析、教程、产品稿和行业评论，把 notes、brief、链接、PDF、转录稿或粗稿整理为 `outline.md`、`style.md`、`draft.md`、`notes.md` 和发布级 Markdown。 |
+| Skill | 配图 | 作用 |
+| --- | --- | --- |
+| `r0-skill-man` | <img src="docs/assets/imagegen/r0-skill-man.jpg" alt="r0-skill-man governance technical diagram" width="260"> | 本地 skill 生态治理与日常维护 skill，用于清理废弃技能、巡检 shared contract、本地记录路径、摘要卡片约束和同步漂移；提供 `check_r0_shared_contract.py`、`auto_evolve_r0_skills.py`、`sync_r0_skills.py` 等治理脚本，并沉淀 bad case / maintenance 证据。 |
+| `r0-tech-graph` | <img src="docs/assets/imagegen/r0-tech-graph.jpg" alt="r0-tech-graph diagram generation technical diagram" width="260"> | 技术架构图生成 skill，面向系统架构、流程架构、数据流、Agent 架构、部署图和拓扑图；默认产出浅色、自包含 HTML，配套 SVG 模板生成、箭头吸附、布局校验、HTML 包装、inline SVG 提取和可选 PNG 导出。 |
+| `r0-writer` | <img src="docs/assets/imagegen/r0-writer.jpg" alt="r0-writer writing pipeline technical diagram" width="260"> | 项目化长文写作 skill，面向公众号、技术分析、教程、产品稿和行业评论，把 notes、brief、链接、PDF、转录稿或粗稿整理为 `outline.md`、`style.md`、`draft.md`、`notes.md` 和发布级 Markdown。 |
 
 ### 仓库入口
 
@@ -82,8 +78,6 @@
 - `r0-submit/scripts/r0push` 是仓库内自带的 push 工具，会被 quick start 固定到绝对路径
 
 ## 快速开始
-
-![r0-skills 快速开始](docs/assets/r0-skills-quick-start.svg)
 
 ### 1. 克隆仓库
 
@@ -306,8 +300,6 @@ done
 
 ## 在 Codex / Claude Code 中使用
 
-![r0-skills 使用方式](docs/assets/r0-skills-usage.svg)
-
 ### Codex
 
 建议在提示词开头显式写 skill 名，例如：
@@ -336,8 +328,6 @@ Claude Code 侧通常用 slash command 风格：
 如果你已经打开了 Codex 或 Claude Code，但会话里看不到新 skill，通常重开一次会话即可。
 
 ## 推荐工作流
-
-![r0-skills 安装、使用、治理与同步闭环](docs/assets/r0-skills-workflow.svg)
 
 ### 新项目默认顺序
 
@@ -474,8 +464,6 @@ Agent 便利查询 tools：
 
 ## 共享契约与本地记录
 
-![r0-skills 共享契约与本地记录](docs/assets/r0-skills-contract-records.svg)
-
 所有 `r0-*` skill 都应遵守 `shared/r0-core-contract.md`。当前统一约束包括：
 
 - 执行结果遵循统一摘要卡片与结构化输出约定
@@ -497,8 +485,6 @@ python3 $HOME/.codex/skills/r0-submit/scripts/migrate_r0_record_dirs.py --repo-r
 ```
 
 ## 更新与同步远端
-
-![r0-skills 更新与同步远端](docs/assets/r0-skills-remote-sync.svg)
 
 仓库更新后，推荐直接重新同步本地 skill：
 
@@ -548,8 +534,6 @@ bash scripts/sync_all_remotes.sh --branch main --dry-run
 
 ## 维护原则
 
-![r0-skills 维护原则](docs/assets/r0-skills-maintenance.svg)
-
 - 优先维护共享契约，不要让不同 skill 各自漂移
 - 优先做渐进式披露，不要把所有细则都塞进主 `SKILL.md`
 - 优先把可复用的约束沉淀到对应 `r0/xxx/` 本地记录目录
@@ -557,8 +541,6 @@ bash scripts/sync_all_remotes.sh --branch main --dry-run
 - skill 的职责应清晰收敛，避免把一个 skill 扩成“大而全 orchestrator”
 
 ## 何时更新 README
-
-![r0-skills README 更新规则](docs/assets/r0-skills-readme-update.svg)
 
 以下情况应同步更新本 README：
 
