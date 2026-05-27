@@ -9,6 +9,18 @@ PREFIX=""
 declare -a SOURCE_SKILLS=()
 declare -a SOURCE_SKILL_ENTRY_ISSUES=()
 
+contains_item() {
+  local needle="$1"
+  shift || true
+  local item
+  for item in "$@"; do
+    if [[ "$item" == "$needle" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
 detect_prefix() {
   local contract_file skill_dir
 
@@ -47,15 +59,6 @@ collect_source_skills() {
   done
 }
 
-count_skill_entries() {
-  local base_dir="$1"
-  [[ -d "$base_dir" ]] || {
-    echo 0
-    return
-  }
-  find "$base_dir" -maxdepth 1 -mindepth 1 -name "${PREFIX}-*" | wc -l | tr -d ' '
-}
-
 print_list() {
   local title="$1"
   shift
@@ -71,28 +74,41 @@ print_list() {
 inspect_target_dir() {
   local label="$1"
   local base_dir="$2"
-  local entry target issue_count=0
+  local entry skill_name target issue_count=0
   local -a entries=()
   local -a broken=()
   local -a missing_skill=()
+  local -a unexpected=()
+  local -a missing_expected=()
 
   if [[ -d "$base_dir" ]]; then
     while IFS= read -r entry; do
       [[ -n "$entry" ]] || continue
-      entries+=("$(basename "$entry")")
+      skill_name="$(basename "$entry")"
+      entries+=("$skill_name")
+      if ! contains_item "$skill_name" "${SOURCE_SKILLS[@]}"; then
+        unexpected+=("$skill_name")
+      fi
       if [[ -L "$entry" ]]; then
         target="$(readlink "$entry")"
         if [[ ! -e "$entry" ]]; then
-          broken+=("$(basename "$entry") -> $target")
+          broken+=("$skill_name -> $target")
           issue_count=$((issue_count + 1))
         fi
       fi
       if [[ -e "$entry" && ! -f "$entry/SKILL.md" ]]; then
-        missing_skill+=("$(basename "$entry")")
+        missing_skill+=("$skill_name")
         issue_count=$((issue_count + 1))
       fi
     done < <(find "$base_dir" -maxdepth 1 -mindepth 1 -name "${PREFIX}-*" | sort)
   fi
+
+  for skill_name in "${SOURCE_SKILLS[@]}"; do
+    if ! contains_item "$skill_name" "${entries[@]}"; then
+      missing_expected+=("$skill_name")
+      issue_count=$((issue_count + 1))
+    fi
+  done
 
   echo "[$label]"
   echo "dir=$base_dir"
@@ -112,6 +128,16 @@ inspect_target_dir() {
   else
     print_list "missing_skill_entry:"
   fi
+  if [[ ${#missing_expected[@]} -gt 0 ]]; then
+    print_list "missing_expected_entry:" "${missing_expected[@]}"
+  else
+    print_list "missing_expected_entry:"
+  fi
+  if [[ ${#unexpected[@]} -gt 0 ]]; then
+    print_list "unexpected_foreign_entry:" "${unexpected[@]}"
+  else
+    print_list "unexpected_foreign_entry:"
+  fi
   echo "issue_count=$issue_count"
   echo
 
@@ -119,13 +145,11 @@ inspect_target_dir() {
 }
 
 main() {
-  local source_count codex_count claude_count status=0
+  local source_count status=0
 
   detect_prefix
   collect_source_skills
   source_count="${#SOURCE_SKILLS[@]}"
-  codex_count="$(count_skill_entries "$CODEX_DIR")"
-  claude_count="$(count_skill_entries "$CLAUDE_DIR")"
 
   echo "[source]"
   echo "root_dir=$ROOT_DIR"
@@ -147,13 +171,6 @@ main() {
   if (( ${#SOURCE_SKILL_ENTRY_ISSUES[@]} > 0 )); then
     echo "[FAIL] 当前来源存在缺少 SKILL.md 的 ${PREFIX}-* 目录。" >&2
     status=4
-  fi
-
-  if (( codex_count > source_count || claude_count > source_count )); then
-    echo "[WARN] 当前来源包含的 ${PREFIX}-* skills 少于目标目录现有条目，疑似部分镜像或来源不完整。" >&2
-    if (( status == 0 )); then
-      status=2
-    fi
   fi
 
   if ! inspect_target_dir "codex" "$CODEX_DIR"; then

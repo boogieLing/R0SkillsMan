@@ -247,7 +247,7 @@ find ~/.codex/skills -maxdepth 1 -mindepth 1 -type l | sort
 find ~/.claude/skills -maxdepth 1 -mindepth 1 -type l | sort
 ```
 
-如果 `check_skill_links.sh` 报来源不完整、数量异常或存在失效软链，应先修复 skill 根目录或安装根，再决定是否继续同步。
+如果 `check_skill_links.sh` 报缺少应有入口、缺少 `SKILL.md` 或存在失效软链，应先修复 skill 根目录或安装根，再决定是否继续同步。其他仓库带来的同前缀额外入口只会作为信息项输出，不再直接判失败。
 
 ### 7. 卸载 / 清理误安装
 
