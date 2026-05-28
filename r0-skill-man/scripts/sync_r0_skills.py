@@ -4,6 +4,7 @@
 Policy:
 - Discover skills by directory name prefix + SKILL.md presence.
 - When --source-root is provided, prefer matching roots before falling back to latest tree mtime.
+- When --label is provided, limit sync and dirty-target preflight to the named skills / auxiliary paths.
 - Sync source -> all other roots.
 - Apply mode refuses to write into dirty git targets unless --allow-dirty-targets is set.
 - Optional prune removes files only when --prune is set.
@@ -93,6 +94,14 @@ def discover_skills(roots: List[Path], prefix: str) -> Dict[str, List[Path]]:
         uniq = sorted({p for p in paths})
         skills[name] = uniq
     return skills
+
+
+def discover_auxiliary_labels(roots: List[Path]) -> Set[str]:
+    return {
+        aux_path
+        for aux_path in AUXILIARY_PATHS
+        if any((root / aux_path).exists() for root in roots)
+    }
 
 
 def latest_tree_mtime(path: Path) -> float:
@@ -250,6 +259,7 @@ def build_sync_targets(
     skills: Dict[str, List[Path]],
     roots: List[Path],
     preferred_roots: List[Path],
+    selected_labels: Optional[Set[str]],
 ) -> List[SyncTarget]:
     targets: List[SyncTarget] = []
     for skill_name in sorted(skills):
@@ -264,6 +274,8 @@ def build_sync_targets(
             targets.append(SyncTarget(label=skill_name, source=source, target=target))
 
     for aux_path in AUXILIARY_PATHS:
+        if selected_labels and aux_path not in selected_labels:
+            continue
         existing = [root / aux_path for root in roots if (root / aux_path).exists()]
         if not existing:
             continue
@@ -423,6 +435,12 @@ def main() -> int:
         action="store_true",
         help="Allow syncing into target paths that already have local git changes.",
     )
+    parser.add_argument(
+        "--label",
+        action="append",
+        default=[],
+        help="Only sync the named skill or auxiliary path label. Repeatable.",
+    )
     args = parser.parse_args()
 
     roots = expand_roots(args.roots)
@@ -431,19 +449,36 @@ def main() -> int:
         if not args.dry_run:
             root.mkdir(parents=True, exist_ok=True)
 
-    skills = discover_skills(roots, args.prefix)
-    if not skills:
-        print("No matching skills found.")
+    discovered_skills = discover_skills(roots, args.prefix)
+    auxiliary_labels = discover_auxiliary_labels(roots)
+    available_labels = set(discovered_skills) | auxiliary_labels
+    if not available_labels:
+        print("No matching skills or auxiliary paths found.")
         return 0
+
+    selected_labels = set(args.label)
+    unknown_labels = sorted(selected_labels - available_labels)
+    if unknown_labels:
+        print(f"Unknown label(s): {', '.join(unknown_labels)}")
+        print(f"Available labels: {', '.join(sorted(available_labels))}")
+        return 2
+
+    skills = {
+        skill_name: copies
+        for skill_name, copies in discovered_skills.items()
+        if not selected_labels or skill_name in selected_labels
+    }
 
     overall = SyncStats()
     print(f"Mode: {'dry-run' if args.dry_run else 'apply'}")
     print(f"Roots: {', '.join(str(r) for r in roots)}")
     if preferred_roots:
         print(f"Preferred source roots: {', '.join(str(r) for r in preferred_roots)}")
-    print(f"Skills matched: {len(skills)}")
+    print(f"Skills matched: {len(discovered_skills)}")
+    if selected_labels:
+        print(f"Selected labels: {', '.join(sorted(selected_labels))}")
 
-    sync_targets = build_sync_targets(skills, roots, preferred_roots)
+    sync_targets = build_sync_targets(skills, roots, preferred_roots, selected_labels or None)
     preflight_dirty_targets(
         sync_targets,
         allow_dirty_targets=args.allow_dirty_targets,
@@ -492,7 +527,9 @@ def main() -> int:
 
         overall.merge(per_skill)
 
-    for aux_path in AUXILIARY_PATHS:
+    for aux_path in sorted(auxiliary_labels):
+        if selected_labels and aux_path not in selected_labels:
+            continue
         overall.merge(
             sync_auxiliary_path(
                 aux_path,

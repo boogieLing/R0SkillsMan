@@ -17,7 +17,7 @@
 - 源码区包含 10 个一级 `r0-*` skill：`r0-question`、`r0-request`、`r0-restrict`、`r0-review`、`r0-roadmap`、`r0-skill-man`、`r0-submit`、`r0-tech-graph`、`r0-work`、`r0-writer`。
 - `shared/r0-core-contract.md` 是所有 `r0-*` skill 的结果契约和本地记录契约入口。
 - `r0-skill-man/scripts/check_r0_shared_contract.py` 是最快的共享契约健康检查。
-- `r0-skill-man/scripts/sync_r0_skills.py --dry-run` 会先暴露 dirty target；实际 apply 默认阻断 dirty target，除非显式传入 `--allow-dirty-targets`。
+- `r0-skill-man/scripts/sync_r0_skills.py --dry-run` 会先暴露 dirty target；实际 apply 默认阻断 dirty target，除非显式传入 `--allow-dirty-targets`。只想同步单个 skill 或 `shared` / `scripts` 时可配合 `--label` 缩小范围。
 - `scripts/check_skill_links.sh` 与 `scripts/sync_all_remotes.sh --dry-run` 是本地安装根和远端同步前的硬门禁。
 
 命名上有两层约定：
@@ -501,6 +501,7 @@ cd /path/to/r0-skills
 python3 r0-skill-man/scripts/check_r0_shared_contract.py
 python3 r0-skill-man/scripts/auto_evolve_r0_skills.py --dry-run
 python3 r0-skill-man/scripts/sync_r0_skills.py --dry-run
+python3 r0-skill-man/scripts/sync_r0_skills.py --dry-run --label shared --label scripts
 bash scripts/check_skill_links.sh
 bash scripts/sync_all_remotes.sh --branch main --dry-run
 ```
@@ -509,6 +510,7 @@ bash scripts/sync_all_remotes.sh --branch main --dry-run
 
 - shared contract 通过，只说明 skill 文档、结果卡片和本地记录规则没有明显漂移。
 - `sync_r0_skills.py --dry-run` 用来查看来源选择、目标差异和 dirty target；它不是 apply 成功承诺。
+- 如果只是同步单个 skill 或根级支持路径，优先加 `--label`，避免无关 dirty target 把整个 apply 一起拦住。
 - `check_skill_links.sh` 用来确认 `~/.codex/skills` 与 `~/.claude/skills` 中的 `<prefix>-*` 入口没有数量异常、失效软链或缺少 `SKILL.md` 的入口。
 - `sync_all_remotes.sh --dry-run` 用来确认当前 Git 工作树、来源完整性、目标分支和远端传输都满足发布条件。
 
