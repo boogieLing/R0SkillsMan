@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">R0 Skills</title>
+  <desc id="desc">Open Graph image for R0 Skills, an evidence-first coding agent skill framework.</desc>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#0b0b0b" stroke-opacity=".08" stroke-width="1"/>
+    </pattern>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="24" stdDeviation="28" flood-color="#1c1812" flood-opacity=".18"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="630" fill="#f3eee7"/>
+  <rect width="1200" height="630" fill="url(#grid)" opacity=".72"/>
+  <path d="M0 498C168 446 256 530 402 488c142-41 188-158 342-148 143 9 236 128 456 67v223H0Z" fill="#fffaf2" opacity=".72"/>
+  <g filter="url(#shadow)">
+    <rect x="86" y="104" width="196" height="196" rx="44" fill="#0b0b0b"/>
+    <path d="M130 154h58c27 0 47 16 47 41 0 18-10 32-26 39l31 28h-35l-27-25h-20v25h-28V154Zm28 24v34h28c12 0 20-7 20-17s-8-17-20-17h-28Z" fill="#fffaf2"/>
+    <circle cx="226" cy="170" r="10" fill="#ff6a00"/>
+    <circle cx="248" cy="206" r="8" fill="#087f8c"/>
+    <circle cx="226" cy="246" r="9" fill="#fffaf2"/>
+    <path d="M232 179 244 198M245 215l-13 23" fill="none" stroke="#fffaf2" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <text x="334" y="154" fill="#706d66" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24" font-weight="800" letter-spacing="2">EVIDENCE-FIRST CODING AGENT SKILLS</text>
+  <text x="334" y="248" fill="#090909" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" font-size="86" font-weight="860">R0 Skills</text>
+  <text x="334" y="323" fill="#3f3d39" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" font-size="34" font-weight="720">可验证、可审查、可交付的 Agent 工程控制框架</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="22" font-weight="800">
+    <rect x="334" y="396" width="176" height="52" rx="26" fill="#0b0b0b"/>
+    <text x="367" y="430" fill="#fffaf2">CONTRACT</text>
+    <rect x="526" y="396" width="132" height="52" rx="26" fill="#ff6a00"/>
+    <text x="558" y="430" fill="#0b0b0b">DAG</text>
+    <rect x="674" y="396" width="172" height="52" rx="26" fill="#087f8c"/>
+    <text x="706" y="430" fill="#fffaf2">EVIDENCE</text>
+    <rect x="862" y="396" width="132" height="52" rx="26" fill="#fffaf2" stroke="#0b0b0b" stroke-opacity=".22"/>
+    <text x="894" y="430" fill="#0b0b0b">GATE</text>
+  </g>
+  <path d="M510 422h16M658 422h16M846 422h16" stroke="#0b0b0b" stroke-opacity=".42" stroke-width="4" stroke-linecap="round"/>
+</svg>

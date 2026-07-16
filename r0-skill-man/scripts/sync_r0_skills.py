@@ -62,6 +62,13 @@ class DirtyTargetFinding:
     changes: Tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class StaleManagedLinkFinding:
+    label: str
+    entry: Path
+    target: str
+
+
 def expand_roots(roots: Iterable[str]) -> List[Path]:
     seen: Set[Path] = set()
     out: List[Path] = []
@@ -219,6 +226,50 @@ def format_stats(stats: SyncStats) -> str:
         f"deleted_dirs={stats.deleted_dirs}, target_only_files={stats.target_only_files}, "
         f"target_only_dirs={stats.target_only_dirs}"
     )
+
+
+def collect_stale_managed_links(
+    roots: List[Path],
+    prefix: str,
+    selected_labels: Optional[Set[str]],
+) -> List[StaleManagedLinkFinding]:
+    findings: List[StaleManagedLinkFinding] = []
+    seen_entries: Set[Path] = set()
+    for root in roots:
+        if not root.exists():
+            continue
+        for entry in sorted(root.glob(f"{prefix}*")):
+            if selected_labels and entry.name not in selected_labels:
+                continue
+            if not entry.is_symlink() or entry.exists():
+                continue
+            resolved_entry = entry.resolve(strict=False)
+            if resolved_entry in seen_entries:
+                continue
+            seen_entries.add(resolved_entry)
+            findings.append(
+                StaleManagedLinkFinding(
+                    label=entry.name,
+                    entry=entry,
+                    target=entry.readlink().as_posix(),
+                )
+            )
+    return findings
+
+
+def preflight_stale_managed_links(
+    roots: List[Path],
+    prefix: str,
+    selected_labels: Optional[Set[str]],
+) -> None:
+    findings = collect_stale_managed_links(roots, prefix=prefix, selected_labels=selected_labels)
+    if not findings:
+        return
+
+    print("Stale managed link preflight:")
+    for finding in findings:
+        print(f"{finding.label}: entry={finding.entry} -> {finding.target}")
+    raise SystemExit("Refusing to sync through broken managed symlinks. Repair or remove the stale links first.")
 
 
 def detect_git_repo_root(path: Path) -> Optional[Path]:
@@ -477,6 +528,8 @@ def main() -> int:
     print(f"Skills matched: {len(discovered_skills)}")
     if selected_labels:
         print(f"Selected labels: {', '.join(sorted(selected_labels))}")
+
+    preflight_stale_managed_links(roots, prefix=args.prefix, selected_labels=selected_labels or None)
 
     sync_targets = build_sync_targets(skills, roots, preferred_roots, selected_labels or None)
     preflight_dirty_targets(

@@ -11,7 +11,20 @@ BACKUP_ROOT=""
 SYNC_COUNT=0
 PREFIX=""
 declare -a SKILL_DIRS=()
+declare -a SOURCE_SKILLS=()
 declare -a PULL_REMOTE_CANDIDATES=()
+
+contains_item() {
+  local needle="$1"
+  shift || true
+  local item
+  for item in "$@"; do
+    if [[ "$item" == "$needle" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
 
 get_remote_url() {
   case "$1" in
@@ -153,9 +166,11 @@ ensure_link() {
 collect_skill_dirs() {
   local skill_dir
   SKILL_DIRS=()
+  SOURCE_SKILLS=()
   for skill_dir in "$ROOT_DIR"/"$PREFIX"-*; do
     [[ -d "$skill_dir" ]] || continue
     SKILL_DIRS+=("$skill_dir")
+    SOURCE_SKILLS+=("$(basename "$skill_dir")")
   done
 }
 
@@ -165,9 +180,23 @@ count_existing_skill_links() {
   find "$base_dir" -maxdepth 1 -mindepth 1 -name "${PREFIX}-*" | wc -l | tr -d ' '
 }
 
+count_existing_managed_skill_links() {
+  local base_dir="$1"
+  local entry skill_name count=0
+  [[ -d "$base_dir" ]] || return 0
+  while IFS= read -r entry; do
+    [[ -n "$entry" ]] || continue
+    skill_name="$(basename "$entry")"
+    if contains_item "$skill_name" "${SOURCE_SKILLS[@]}"; then
+      count=$((count + 1))
+    fi
+  done < <(find "$base_dir" -maxdepth 1 -mindepth 1 -name "${PREFIX}-*" | sort)
+  printf '%s' "$count"
+}
+
 assert_safe_source_layout() {
   local current_count="$1"
-  local codex_count claude_count existing_max
+  local codex_count claude_count codex_total claude_total existing_max
 
   if [[ "$current_count" -eq 0 ]]; then
     echo "未找到任何 ${PREFIX}-* skill 目录: $ROOT_DIR" >&2
@@ -178,8 +207,10 @@ assert_safe_source_layout() {
     return
   fi
 
-  codex_count="$(count_existing_skill_links "$CODEX_DIR")"
-  claude_count="$(count_existing_skill_links "$CLAUDE_DIR")"
+  codex_count="$(count_existing_managed_skill_links "$CODEX_DIR")"
+  claude_count="$(count_existing_managed_skill_links "$CLAUDE_DIR")"
+  codex_total="$(count_existing_skill_links "$CODEX_DIR")"
+  claude_total="$(count_existing_skill_links "$CLAUDE_DIR")"
   existing_max="$codex_count"
   if (( claude_count > existing_max )); then
     existing_max="$claude_count"
@@ -190,8 +221,8 @@ assert_safe_source_layout() {
     echo "为避免把现有软链接切到不完整来源，默认停止同步。" >&2
     echo "ROOT_DIR=$ROOT_DIR" >&2
     echo "PREFIX=$PREFIX" >&2
-    echo "CODEX_DIR=$CODEX_DIR (count=$codex_count)" >&2
-    echo "CLAUDE_DIR=$CLAUDE_DIR (count=$claude_count)" >&2
+    echo "CODEX_DIR=$CODEX_DIR (managed_count=$codex_count total_prefix_count=$codex_total)" >&2
+    echo "CLAUDE_DIR=$CLAUDE_DIR (managed_count=$claude_count total_prefix_count=$claude_total)" >&2
     echo "如确认只想同步当前这部分技能，请显式添加 --allow-partial。" >&2
     exit 2
   fi

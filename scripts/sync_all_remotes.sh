@@ -207,6 +207,33 @@ ensure_not_behind_upstream() {
   echo "[OK] upstream preflight: branch=$branch_name upstream=$upstream ahead=$ahead behind=$behind"
 }
 
+ensure_head_matches_branch_ref() {
+  local branch_name="$1"
+  local branch_ref head_sha branch_sha current_branch
+
+  branch_ref="refs/heads/$branch_name"
+  if ! git -C "$ROOT_DIR" show-ref --verify --quiet "$branch_ref"; then
+    echo "[INFO] 本地不存在分支 $branch_name，跳过 detached-HEAD 一致性检查。"
+    return 0
+  fi
+
+  current_branch="$(git -C "$ROOT_DIR" branch --show-current)"
+  if [[ -n "$current_branch" && "$current_branch" == "$branch_name" ]]; then
+    echo "[OK] branch-ref preflight: HEAD is on $branch_name"
+    return 0
+  fi
+
+  head_sha="$(git -C "$ROOT_DIR" rev-parse HEAD)"
+  branch_sha="$(git -C "$ROOT_DIR" rev-parse "$branch_ref")"
+  if [[ "$head_sha" != "$branch_sha" ]]; then
+    echo "detached HEAD 与目标分支引用不一致: branch=$branch_name head=$head_sha branch_ref=$branch_sha" >&2
+    echo "请先把当前提交落到目标分支，或切换到该分支后再执行远端同步。" >&2
+    exit 5
+  fi
+
+  echo "[OK] branch-ref preflight: detached HEAD matches $branch_name ($head_sha)"
+}
+
 extract_remote_host() {
   local remote_url="$1"
   if [[ "$remote_url" =~ ^ssh://([^@/]+@)?([^/:]+)(:[0-9]+)?/.*$ ]]; then
@@ -310,6 +337,7 @@ fi
 run_scope_preflight
 ensure_clean_worktree
 ensure_not_behind_upstream "$BRANCH"
+ensure_head_matches_branch_ref "$BRANCH"
 
 echo "准备同步分支: $BRANCH"
 echo "目标远端: ${TARGET_REMOTES[*]}"

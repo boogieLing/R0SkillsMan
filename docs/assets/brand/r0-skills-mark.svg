@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">R0 Skills Logo</title>
+  <desc id="desc">R0 monogram with directed graph nodes for an evidence-first coding agent skill framework.</desc>
+  <rect width="256" height="256" rx="56" fill="#0b0b0b"/>
+  <path d="M58 62h74c33 0 57 20 57 50 0 22-12 39-32 47l39 35h-43l-34-31H94v31H58V62Zm36 31v42h36c15 0 24-8 24-21s-9-21-24-21H94Z" fill="#fffaf2"/>
+  <circle cx="178" cy="82" r="13" fill="#ff6a00"/>
+  <circle cx="206" cy="126" r="10" fill="#087f8c"/>
+  <circle cx="178" cy="174" r="12" fill="#fffaf2"/>
+  <path d="M186 92 201 116M201 136l-16 28" fill="none" stroke="#fffaf2" stroke-width="9" stroke-linecap="round"/>
+  <path d="M195 108 206 126l-21-3" fill="#fffaf2"/>
+  <path d="M191 151 178 174l-5-26" fill="#fffaf2"/>
+</svg>
