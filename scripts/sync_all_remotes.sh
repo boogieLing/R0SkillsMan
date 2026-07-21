@@ -18,12 +18,13 @@ declare -a PREFLIGHT_FAILURES=()
 usage() {
   cat <<'EOF'
 用法:
-  sync_all_remotes.sh [--branch <name>] [--remote <name>]... [--allow-partial-scope] [--dry-run]
+  sync_all_remotes.sh [--branch <name>] [--remote-group <name>] [--remote <name>]... [--allow-partial-scope] [--dry-run]
 
 说明:
   - 默认同步当前分支到全部已配置远端
   - 可通过 --branch 指定分支
-  - 可重复使用 --remote，只同步指定远端
+  - 可通过 --remote-group publish-four 同步标准四端：github、mirror-a-legacy、origin、mirror-b
+  - 可重复使用 --remote，只同步指定远端；若同时使用 --remote-group，会追加到命名组后
   - 默认先做 skill scope 与远端 DNS / transport 连通性预检；若当前仓库只是裁剪/部分来源，会阻断远端同步
   - --allow-partial-scope: 明确允许在 partial skill source 上继续远端同步，仅建议在你确认风险时使用
   - --dry-run: 仅执行分支/skill scope/Git 状态/DNS / transport 预检，不实际 push
@@ -31,6 +32,7 @@ usage() {
 示例:
   ./scripts/sync_all_remotes.sh
   ./scripts/sync_all_remotes.sh --branch main
+  ./scripts/sync_all_remotes.sh --remote-group publish-four
   ./scripts/sync_all_remotes.sh --remote origin --remote github
   ./scripts/sync_all_remotes.sh --branch main --dry-run
 EOF
@@ -57,6 +59,39 @@ resolve_python_bin() {
   return 1
 }
 
+add_target_remote() {
+  local remote_name="$1"
+  local existing
+
+  if [[ ${#TARGET_REMOTES[@]} -gt 0 ]]; then
+    for existing in "${TARGET_REMOTES[@]}"; do
+      if [[ "$existing" == "$remote_name" ]]; then
+        return 0
+      fi
+    done
+  fi
+
+  TARGET_REMOTES+=("$remote_name")
+}
+
+add_remote_group() {
+  local group_name="$1"
+
+  case "$group_name" in
+    publish-four)
+      add_target_remote github
+      add_target_remote mirror-a-legacy
+      add_target_remote origin
+      add_target_remote mirror-b
+      ;;
+    *)
+      echo "未知远端组: $group_name" >&2
+      echo "可用远端组: publish-four" >&2
+      exit 1
+      ;;
+  esac
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --branch)
@@ -67,12 +102,20 @@ while [[ $# -gt 0 ]]; do
       BRANCH="$2"
       shift 2
       ;;
+    --remote-group)
+      [[ $# -ge 2 ]] || {
+        echo "--remote-group 缺少参数" >&2
+        exit 1
+      }
+      add_remote_group "$2"
+      shift 2
+      ;;
     --remote)
       [[ $# -ge 2 ]] || {
         echo "--remote 缺少参数" >&2
         exit 1
       }
-      TARGET_REMOTES+=("$2")
+      add_target_remote "$2"
       shift 2
       ;;
     --allow-partial-scope)
@@ -325,7 +368,7 @@ fi
 if [[ ${#TARGET_REMOTES[@]} -eq 0 ]]; then
   while IFS= read -r remote_name; do
     [[ -n "$remote_name" ]] || continue
-    TARGET_REMOTES+=("$remote_name")
+    add_target_remote "$remote_name"
   done < <(git -C "$ROOT_DIR" remote)
 fi
 

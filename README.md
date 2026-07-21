@@ -518,6 +518,7 @@ bash scripts/sync_all_remotes.sh --branch main --dry-run
 
 ```bash
 ./scripts/sync_all_remotes.sh
+./scripts/sync_all_remotes.sh --remote-group publish-four
 ./scripts/sync_all_remotes.sh --remote github --remote origin --remote mirror-b
 ./scripts/sync_all_remotes.sh --remote origin --remote github
 ./scripts/sync_all_remotes.sh --branch main
@@ -525,7 +526,7 @@ bash scripts/sync_all_remotes.sh --branch main --dry-run
 
 说明：
 
-- 当前标准四端为 `github`、`mirror-a-legacy`、`origin`、`mirror-b`；不传 `--remote` 时脚本会同步到所有已配置远端
+- 当前标准四端为 `github`、`mirror-a-legacy`、`origin`、`mirror-b`；可用 `--remote-group publish-four` 一次指定；不传 `--remote` 或 `--remote-group` 时脚本会同步到所有已配置远端
 - 脚本会先检查当前仓库是否像一个“完整 skill 来源”
 - detached HEAD 下若显式传 `--branch <name>`，upstream behind 检查会绑定到该目标分支，而不是当前 `HEAD`
 - `--dry-run` 会逐个远端汇总 DNS / transport 预检结果，并输出对应的 `git push` 计划；若任一远端失败，会在汇总后统一阻断

@@ -38,25 +38,25 @@ REQUIRED FLOW
 1. Run local record migration first when needed:
 
 ```bash
-python3 scripts/migrate_r0_record_dirs.py --repo-root .
+python3 "${R0_SUBMIT_SKILL_DIR:-$HOME/.codex/skills/r0-submit}/scripts/migrate_r0_record_dirs.py" --repo-root .
 ```
 
 2. Prepare or refresh a submit record:
 
 ```bash
-python3 scripts/prepare_submit_record.py --repo-root .
+python3 "${R0_SUBMIT_SKILL_DIR:-$HOME/.codex/skills/r0-submit}/scripts/prepare_submit_record.py" --repo-root .
 ```
 
 3. For a no-commit rehearsal, prefer:
 
 ```bash
-python3 scripts/prepare_submit_dry_run.py --repo-root .
+python3 "${R0_SUBMIT_SKILL_DIR:-$HOME/.codex/skills/r0-submit}/scripts/prepare_submit_dry_run.py" --repo-root .
 ```
 
 4. Before any real submit action, enforce scope validation with:
 
 ```bash
-python3 scripts/check_r0push_scope.py --repo-root .
+python3 "${R0_SUBMIT_SKILL_DIR:-$HOME/.codex/skills/r0-submit}/scripts/check_r0push_scope.py" --repo-root .
 ```
 
 5. If the submit should really proceed, prefer the fixed absolute-path tool created by quick start:
