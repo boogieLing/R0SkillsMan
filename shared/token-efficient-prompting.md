@@ -40,7 +40,7 @@
 ## 治理与安全补充
 
 - 版本优先：生产工作流优先固定 `model snapshot` 与 prompt version；升级模型、改 prompt、换工具面时，先准备对照 eval，再决定是否切换。
-- 评测闭环：对重复任务保留最小 `dataset / grader / trace` 集，至少覆盖最近 bad cases、代表样本和已知边界，不用“主观顺手”替代回归证据。
+- 评测闭环：对重复任务保留最小 `dataset / grader / trace` 集，至少覆盖最近 bad cases、代表样本和已知边界；长期治理 fixture 必须 runner-neutral 或易迁移，不绑定单一退役中平台。
 - 信任边界：不把不可信输入直接拼进 developer/system 指令；优先通过 user 通道传入，并在节点之间使用结构化输出、固定字段或 schema 限制传播。
 - 自动化复用：重复出现的执行链路优先沉淀为 skill、脚本或可复用 workflow；先复用稳定边界，再考虑扩张提示词体积。
 
