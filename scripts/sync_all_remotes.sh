@@ -21,10 +21,10 @@ usage() {
   sync_all_remotes.sh [--branch <name>] [--remote-group <name>] [--remote <name>]... [--allow-partial-scope] [--dry-run]
 
 说明:
-  - 默认同步当前分支到全部已配置远端
+  - 默认只将当前分支推送到 GitHub，优先使用 github 远端
   - 可通过 --branch 指定分支
-  - 可通过 --remote-group publish-four 同步标准四端：github、mirror-a-legacy、origin、mirror-b
-  - 可重复使用 --remote，只同步指定远端；若同时使用 --remote-group，会追加到命名组后
+  - 可重复使用 --remote，只同步明确指定的远端
+  - 旧参数 --remote-group publish-four 现在仅选择 GitHub
   - 默认先做 skill scope 与远端 DNS / transport 连通性预检；若当前仓库只是裁剪/部分来源，会阻断远端同步
   - --allow-partial-scope: 明确允许在 partial skill source 上继续远端同步，仅建议在你确认风险时使用
   - --dry-run: 仅执行分支/skill scope/Git 状态/DNS / transport 预检，不实际 push
@@ -32,8 +32,7 @@ usage() {
 示例:
   ./scripts/sync_all_remotes.sh
   ./scripts/sync_all_remotes.sh --branch main
-  ./scripts/sync_all_remotes.sh --remote-group publish-four
-  ./scripts/sync_all_remotes.sh --remote origin --remote github
+  ./scripts/sync_all_remotes.sh --remote github
   ./scripts/sync_all_remotes.sh --branch main --dry-run
 EOF
 }
@@ -74,22 +73,18 @@ add_target_remote() {
   TARGET_REMOTES+=("$remote_name")
 }
 
-add_remote_group() {
-  local group_name="$1"
-
-  case "$group_name" in
-    publish-four)
-      add_target_remote github
-      add_target_remote mirror-a-legacy
-      add_target_remote origin
-      add_target_remote mirror-b
-      ;;
-    *)
-      echo "未知远端组: $group_name" >&2
-      echo "可用远端组: publish-four" >&2
-      exit 1
-      ;;
-  esac
+add_github_remote() {
+  local name url
+  for name in github origin; do
+    url="$(git -C "$ROOT_DIR" remote get-url --push --all "$name" 2>/dev/null)" || continue
+    # A fresh GitHub clone usually calls its only remote origin.
+    if [[ "$url" != *$'\n'* && "$url" =~ ^(git@github\.com:|https://github\.com/|ssh://git@github\.com/)[^/]+/[^/]+/?$ ]]; then
+      add_target_remote "$name"
+      return
+    fi
+  done
+  echo "未找到仅推送到 GitHub 的远端，请检查 github 或 origin 的推送地址。" >&2
+  exit 1
 }
 
 while [[ $# -gt 0 ]]; do
@@ -107,7 +102,12 @@ while [[ $# -gt 0 ]]; do
         echo "--remote-group 缺少参数" >&2
         exit 1
       }
-      add_remote_group "$2"
+      if [[ "$2" != "publish-four" ]]; then
+        echo "未知远端组: $2" >&2
+        exit 1
+      fi
+      echo "publish-four 已停用，兼容调用只选择 GitHub。" >&2
+      add_github_remote
       shift 2
       ;;
     --remote)
@@ -279,8 +279,8 @@ ensure_head_matches_branch_ref() {
 
 extract_remote_host() {
   local remote_url="$1"
-  if [[ "$remote_url" =~ ^ssh://([^@/]+@)?([^/:]+)(:[0-9]+)?/.*$ ]]; then
-    echo "${BASH_REMATCH[2]}"
+  if [[ "$remote_url" =~ ^(ssh|https?)://([^@/]+@)?([^/:]+)(:[0-9]+)?/.*$ ]]; then
+    echo "${BASH_REMATCH[3]}"
     return 0
   fi
   if [[ "$remote_url" =~ ^([^@/]+@)?([^:]+):.+$ ]]; then
@@ -322,8 +322,9 @@ PY
 check_remote_transport_access() {
   local remote_name="$1"
 
-  if ! GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=$SSH_CONNECT_TIMEOUT" \
-    git -C "$ROOT_DIR" ls-remote "$remote_name" HEAD >/dev/null 2>&1; then
+  local push_url="$2"
+  if ! GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=$SSH_CONNECT_TIMEOUT -o ServerAliveInterval=10 -o ServerAliveCountMax=2" \
+    git -C "$ROOT_DIR" ls-remote "$push_url" HEAD >/dev/null 2>&1; then
     echo "远端传输预检失败: $remote_name (无法完成 git ls-remote HEAD)" >&2
     return 1
   fi
@@ -366,15 +367,7 @@ if [[ -z "$BRANCH" ]]; then
 fi
 
 if [[ ${#TARGET_REMOTES[@]} -eq 0 ]]; then
-  while IFS= read -r remote_name; do
-    [[ -n "$remote_name" ]] || continue
-    add_target_remote "$remote_name"
-  done < <(git -C "$ROOT_DIR" remote)
-fi
-
-if [[ ${#TARGET_REMOTES[@]} -eq 0 ]]; then
-  echo "未找到任何 Git 远端。" >&2
-  exit 1
+  add_github_remote
 fi
 
 run_scope_preflight
@@ -392,12 +385,12 @@ for remote_name in "${TARGET_REMOTES[@]}"; do
     PREFLIGHT_FAILURES+=("$remote_name: 远端不存在")
     continue
   fi
-  remote_url="$(git -C "$ROOT_DIR" remote get-url "$remote_name")"
+  remote_url="$(git -C "$ROOT_DIR" remote get-url --push "$remote_name")"
   if ! check_remote_host_resolution "$remote_name" "$remote_url"; then
     PREFLIGHT_FAILURES+=("$remote_name: DNS 预检失败")
     continue
   fi
-  if ! check_remote_transport_access "$remote_name"; then
+  if ! check_remote_transport_access "$remote_name" "$remote_url"; then
     PREFLIGHT_FAILURES+=("$remote_name: 传输预检失败")
     continue
   fi

@@ -514,19 +514,17 @@ bash scripts/sync_all_remotes.sh --branch main --dry-run
 - `check_skill_links.sh` 用来确认 `~/.codex/skills` 与 `~/.claude/skills` 中的 `<prefix>-*` 入口没有数量异常、失效软链或缺少 `SKILL.md` 的入口。
 - `sync_all_remotes.sh --dry-run` 用来确认当前 Git 工作树、来源完整性、目标分支和远端传输都满足发布条件。
 
-如果需要把当前 Git 分支同步到多个远端：
+发布到 GitHub 时，先预检再推送。
 
 ```bash
-./scripts/sync_all_remotes.sh
-./scripts/sync_all_remotes.sh --remote-group publish-four
-./scripts/sync_all_remotes.sh --remote github --remote origin --remote mirror-b
-./scripts/sync_all_remotes.sh --remote origin --remote github
+./scripts/sync_all_remotes.sh --branch main --dry-run
 ./scripts/sync_all_remotes.sh --branch main
 ```
 
 说明：
 
-- 当前标准四端为 `github`、`mirror-a-legacy`、`origin`、`mirror-b`；可用 `--remote-group publish-four` 一次指定；不传 `--remote` 或 `--remote-group` 时脚本会同步到所有已配置远端
+- 本仓库默认只发布到 GitHub。脚本优先选择 `github`，直接从 GitHub 克隆时也支持指向 GitHub 的 `origin`。旧参数 `--remote-group publish-four` 仅保留兼容入口，也只选择 GitHub。其他远端保留用于拉取，只有明确指定 `--remote` 才会加入发布。
+- 同时配置了多个远端时，可用 `git config --local remote.pushDefault github` 让普通 `git push` 和仓库内的 `r0-submit/scripts/r0push` 默认使用 `github`。
 - 脚本会先检查当前仓库是否像一个“完整 skill 来源”
 - detached HEAD 下若显式传 `--branch <name>`，upstream behind 检查会绑定到该目标分支，而不是当前 `HEAD`
 - `--dry-run` 会逐个远端汇总 DNS / transport 预检结果，并输出对应的 `git push` 计划；若任一远端失败，会在汇总后统一阻断

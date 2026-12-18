@@ -109,6 +109,16 @@ get_remote_web_url() {
 }
 
 select_push_remote() {
+  local preferred
+  if preferred="$(git config --local --get remote.pushDefault)"; then
+    if ! git remote | grep -Fxq -- "$preferred"; then
+      echo "Unknown remote.pushDefault: $preferred" >&2
+      return 1
+    fi
+    printf '%s' "$preferred"
+    return 0
+  fi
+
   if git remote | grep -qx 'upstream'; then
     printf 'upstream'
     return 0

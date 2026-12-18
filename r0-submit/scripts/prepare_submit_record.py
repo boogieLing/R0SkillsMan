@@ -149,6 +149,12 @@ def select_target_branch(branches: list[str]) -> str:
 
 def render_remote_branch_snapshot(repo_root: Path) -> str:
     remotes = remote_names(repo_root)
+    configured = run(["git", "config", "--local", "--get", "remote.pushDefault"], repo_root)
+    if configured.returncode == 0:
+        preferred = configured.stdout.strip()
+        if preferred not in remotes:
+            raise RuntimeError(f"Unknown remote.pushDefault: {preferred}")
+        remotes = [preferred]
     submit_remote = select_submit_remote(remotes)
     if not submit_remote:
         return "remotes=<none>"

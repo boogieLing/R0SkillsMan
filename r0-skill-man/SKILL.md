@@ -233,5 +233,6 @@ Evolution policy:
 - Prioritize low-risk deterministic repairs.
 - Keep high-risk content rewrites out of automatic mode.
 - Treat flagged skills as manual-review items.
-- Recommended order: `check_r0_shared_contract.py -> auto_evolve_r0_skills.py --dry-run -> sync_r0_skills.py --dry-run --source-root . -> bash scripts/check_skill_links.sh -> python3 r0-skill-man/scripts/sync_r0_skills.py --source-root . [--label ...] -> bash scripts/sync_all_remotes.sh --branch <branch> --remote-group publish-four --dry-run -> bash scripts/sync_all_remotes.sh --branch <branch> --remote-group publish-four`.
+- Publish this repository to GitHub only. Use the default target of `scripts/sync_all_remotes.sh` and verify the GitHub branch after pushing.
+- Recommended order: `check_r0_shared_contract.py -> auto_evolve_r0_skills.py --dry-run -> sync_r0_skills.py --dry-run --source-root . -> bash scripts/check_skill_links.sh -> python3 r0-skill-man/scripts/sync_r0_skills.py --source-root . [--label ...] -> bash scripts/sync_all_remotes.sh --branch <branch> --dry-run -> bash scripts/sync_all_remotes.sh --branch <branch>`.
 - If the command path in this document diverges from the bundled script location, patch the document first and record the drift as a bad case.

@@ -69,8 +69,8 @@ If `scripts/quick_start.sh` has already completed, this absolute path will be fi
 
 6. The bundled push tool MUST handle remote PR routing in script logic, not prompt-only instructions:
    - inspect remote branches with `git ls-remote --heads <remote>` so local remote refs are not updated
-   - prefer push remote `upstream` when that remote exists
-   - otherwise prefer `origin`, then the first configured remote
+   - when the repository sets `remote.pushDefault` locally, use only that remote for the branch snapshot and push. Stop if it is missing.
+   - otherwise prefer `upstream`, then `origin`, then the first configured remote
    - select PR target branch by remote branch priority: `test -> main -> master`
    - if the current local branch equals the selected target branch, push `HEAD` to a generated `r0submit/<type>-<timestamp>` source branch and create the PR/MR from that branch
    - after push, create a GitHub PR with `gh pr create` when available; otherwise print the corresponding PR/MR creation URL
