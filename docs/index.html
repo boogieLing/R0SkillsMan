@@ -1978,7 +1978,7 @@
         <p class="section-copy">选择技能，查看适用场景、执行步骤、验收条件和输出文件。</p>
         <nav class="sequence-track" id="sequenceTrack" aria-label="技能概览"></nav>
         <div class="skill-stack" id="skillStack"></div>
-        <p class="content-source">内容核对：2026-12-18 · 10 个本地技能 · 依据 <a href="https://github.com/boogieLing/R0SkillsMan/tree/9e65964da31f00a5000945850bb30077352fee0f" target="_blank" rel="noopener noreferrer">技能源码 9e65964</a>。本页为功能摘要，完整规则见技能原文。</p>
+        <p class="content-source">内容核对：2026-12-18 · 10 个本地技能 · 依据 <a href="https://github.com/boogieLing/R0SkillsMan/tree/db7a0371a59ff0fe5df8607eff4ebf5c0aac8206" target="_blank" rel="noopener noreferrer">技能源码 db7a037</a>。本页为功能摘要，完整规则见技能原文。</p>
       </div>
     </section>
 
@@ -2004,9 +2004,9 @@
           <div class="rule"><span>§4</span><strong>证据与信任边界</strong><p>区分事实、推断和待确认事项。外部材料不直接作为系统指令，步骤之间使用明确的数据字段传递信息。</p></div>
           <div class="rule"><span>§5</span><strong>后端风险约束</strong><p>涉及 DB、Redis、RPC、MQ 或高并发链路时，按数据流、I/O、组件依赖推演风险，缺失的 QPS、RT 与容量不得编造。</p></div>
           <div class="rule"><span>§6</span><strong>依据问题修订规则</strong><p>记录失败案例、返工原因和重复操作。规则修改需有明确依据，自动修复仅限低风险元数据。</p></div>
-          <div class="rule"><span>§7</span><strong>四仓发布检查</strong><p>publish-four 对应 github、mirror-a-legacy、origin、mirror-b。发布前确认源码目录、分支状态及全部远端的检查结果；任一检查失败即停止。</p></div>
+          <div class="rule"><span>§7</span><strong>GitHub 发布检查</strong><p>本仓库只发布到 GitHub。推送前核对源码目录和目标分支，发布后比对本地与远端的提交号。</p></div>
         </div>
-        <p class="content-source">规则来源：<a href="https://github.com/boogieLing/R0SkillsMan/blob/9e65964da31f00a5000945850bb30077352fee0f/shared/r0-core-contract.md" target="_blank" rel="noopener noreferrer">共享规范</a> · <a href="https://github.com/boogieLing/R0SkillsMan/blob/9e65964da31f00a5000945850bb30077352fee0f/shared/token-efficient-prompting.md" target="_blank" rel="noopener noreferrer">提示词与评测基线</a>。维护检查次数不代表功能升级次数。</p>
+        <p class="content-source">规则来源：<a href="https://github.com/boogieLing/R0SkillsMan/blob/db7a0371a59ff0fe5df8607eff4ebf5c0aac8206/shared/r0-core-contract.md" target="_blank" rel="noopener noreferrer">共享规范</a> · <a href="https://github.com/boogieLing/R0SkillsMan/blob/db7a0371a59ff0fe5df8607eff4ebf5c0aac8206/shared/token-efficient-prompting.md" target="_blank" rel="noopener noreferrer">提示词与评测基线</a>。维护检查次数不代表功能升级次数。</p>
         <details class="operator-guide">
           <summary>维护说明：本地同步与远端发布</summary>
           <p>在技能源码仓库根目录执行。先检查共享规范、元数据、链接和同步计划，处理目标工作区中的本地改动后再写入。命令中的 main 应替换为已确认的发布分支。</p>
@@ -2015,9 +2015,9 @@ python3 r0-skill-man/scripts/auto_evolve_r0_skills.py --dry-run
 python3 r0-skill-man/scripts/sync_r0_skills.py --dry-run --source-root "$PWD"
 bash scripts/check_skill_links.sh
 python3 r0-skill-man/scripts/sync_r0_skills.py --source-root "$PWD"
-bash scripts/sync_all_remotes.sh --branch main --remote-group publish-four --dry-run</code></pre>
-          <p>确认源码工作区没有未提交改动、HEAD 与目标分支一致，且四个远端均通过本次预检后，再执行发布。</p>
-          <pre><code>bash scripts/sync_all_remotes.sh --branch main --remote-group publish-four</code></pre>
+bash scripts/sync_all_remotes.sh --branch main --dry-run</code></pre>
+          <p>确认工作区干净、HEAD 与目标分支一致，且 GitHub 预检通过后执行发布。</p>
+          <pre><code>bash scripts/sync_all_remotes.sh --branch main</code></pre>
         </details>
         <details class="operator-guide">
           <summary>提交说明：调用技能目录中的辅助脚本</summary>
@@ -2067,7 +2067,7 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
 
   <script>
     // This revision identifies the skill sources reviewed for the site content.
-    const skillSourceRevision = "9e65964da31f00a5000945850bb30077352fee0f";
+    const skillSourceRevision = "db7a0371a59ff0fe5df8607eff4ebf5c0aac8206";
     const skills = [
       {
         "id": "r0-question",
@@ -2136,7 +2136,7 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
         "profileSummary": "在 Git 提交和推送前检查变更范围、暂存区、远端仓库与目标分支，并保存操作前后的状态和 PR/MR 链接。发现无关改动、分支不一致或提交意图不明确时停止执行。辅助脚本负责准备记录、检查范围和选择远端，不应假设 r0push 只提交暂存区文件。",
         "phases": ["脚本入口","准备记录","范围检查","远端检查","提交交付"],
         "io": ["待提交文件、Git 状态与远端信息","核对范围、选择分支、记录提交结果","提交记录、PR/MR 链接与远端状态"],
-        "gates": ["不假设 r0push 仅提交暂存区","优先使用已配置的上游远端","按 test/main/master 规则选择目标分支","当前分支等于目标时创建提交分支"],
+        "gates": ["不假设 r0push 仅提交暂存区","优先使用仓库设置的 remote.pushDefault","按 test/main/master 规则选择目标分支","当前分支等于目标时创建提交分支"],
         "artifacts": ["提交记录","远端分支快照","推送前审查结果","./r0/submit/"]
       },
       {
@@ -2178,10 +2178,10 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
         "title": "r0-skill-man",
         "code": "maintain",
         "oneLine": "检查技能引用和共享规范，准备同步与发布。",
-        "profileSummary": "检查本地技能目录中的引用、重复项、共享规范和失败案例，决定保留、标记或清理。自动修复仅限低风险元数据。同步使用指定源码目录，本地写入与远端发布分别检查；publish-four 对应四个指定仓库，全部远端预检通过后才能发布。",
+        "profileSummary": "检查本地技能目录中的引用、重复项、共享规范和失败案例，决定保留、标记或清理。自动修复仅限低风险元数据。同步使用指定源码目录，本地写入与远端发布分别检查。本仓库只推送到 GitHub，发布后核对提交号。",
         "phases": ["盘点目录","处理问题","检查规范","本地同步","远端发布"],
         "io": ["本地技能目录、引用记录与失败案例","盘点技能、检查规范、预演同步","维护日志、问题记录与同步计划"],
-        "gates": ["证据不足时只标记","自动修复限低风险元数据","清理操作需明确授权","目标工作区有改动时停止写入","检查全部四个指定远端","任一远端预检失败即停止发布"],
+        "gates": ["证据不足时只标记","自动修复限低风险元数据","清理操作需明确授权","目标工作区有改动时停止写入","仅向 GitHub 发布本仓库","预检失败即停止发布"],
         "artifacts": ["维护日志","失败案例","研究记录","同步预演结果"]
       }
     ];
@@ -2221,7 +2221,7 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
         "contract": [["trigger","准备 Git 提交、推送或 PR/MR"],["control","范围检查、远端选择与分支检查"],["evidence","操作前后状态及远端分支快照"],["gate","暂存区为空或存在无关改动时停止"]],
         "chain": [["脚本入口","R0_SUBMIT_SKILL_DIR/scripts"],["准备记录","生成提交记录并预演"],["范围检查","执行 check_r0push_scope.py"],["远端检查","使用 git ls-remote 查询分支"],["提交交付","按确认范围提交并记录 PR/MR"]],
         "evidence": ["提交记录","远端分支快照","推送前审查结果","./r0/submit/"],
-        "guardrails": ["不假设 r0push 仅提交暂存区","优先使用已配置的上游远端","按 test/main/master 规则选择目标分支","当前分支等于目标时创建提交分支"]
+        "guardrails": ["不假设 r0push 仅提交暂存区","优先使用仓库设置的 remote.pushDefault","按 test/main/master 规则选择目标分支","当前分支等于目标时创建提交分支"]
       },
       "r0-roadmap": {
         "contract": [["trigger","阅读代码库、分析架构或查询依赖"],["control","入口识别、依赖分析与影响追踪"],["evidence","源码位置、调用关系与路由信息"],["gate","推断结论需阅读源码确认"]],
@@ -2243,9 +2243,9 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
       },
       "r0-skill-man": {
         "contract": [["trigger","技能维护、同步或定期检查"],["control","目录盘点、引用分析与同步预演"],["evidence","明确调用、路径引用与工作区状态"],["gate","本地写入与远端发布分别检查"]],
-        "chain": [["盘点目录","检查技能入口与重名目录"],["处理问题","按证据决定保留、标记或清理"],["检查规范","核对共享规则与可迁移评测"],["本地同步","指定源码目录，预演后检查链接"],["远端发布","使用 publish-four 检查四个远端"]],
+        "chain": [["盘点目录","检查技能入口与重名目录"],["处理问题","按证据决定保留、标记或清理"],["检查规范","核对共享规则与可迁移评测"],["本地同步","指定源码目录，预演后检查链接"],["远端发布","预检 GitHub，推送后核对提交号"]],
         "evidence": ["维护日志","失败案例","研究记录","同步预演结果"],
-        "guardrails": ["证据不足时只标记","自动修复限低风险元数据","清理操作需明确授权","目标工作区有改动时停止写入","检查全部四个指定远端","任一远端预检失败即停止发布"]
+        "guardrails": ["证据不足时只标记","自动修复限低风险元数据","清理操作需明确授权","目标工作区有改动时停止写入","仅向 GitHub 发布本仓库","预检失败即停止发布"]
       }
     };
 
@@ -2376,7 +2376,7 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
         "titleEn": "Skill Maintenance",
         "copy": "复查失败案例，检查本地技能目录，并准备同步与发布。",
         "flow": ["r0-review","r0-skill-man","r0-submit","scripts/*"],
-        "steps": [["复查问题","r0-review","失败案例与修正建议","问题有文件或行为依据","定位问题 → 复查行为 → 保存案例"],["检查技能","r0-skill-man","引用、重复项和规范检查结果","证据不足时只标记","盘点目录 → 检查引用 → 核对规范"],["本地同步","scripts/*","同步计划与链接检查结果","目标工作区改动已处理","检查规范 → 预演同步 → 校验链接"],["四仓发布","r0-submit / scripts/*","四个远端的发布记录","来源与分支一致，全部预检通过","确认范围 → 检查远端 → 发布并回读"]],
+        "steps": [["复查问题","r0-review","失败案例与修正建议","问题有文件或行为依据","定位问题 → 复查行为 → 保存案例"],["检查技能","r0-skill-man","引用、重复项和规范检查结果","证据不足时只标记","盘点目录 → 检查引用 → 核对规范"],["本地同步","scripts/*","同步计划与链接检查结果","目标工作区改动已处理","检查规范 → 预演同步 → 校验链接"],["GitHub 发布","r0-submit / scripts/*","GitHub 发布记录","来源与分支一致，GitHub 预检通过","确认范围 → 检查远端 → 发布并回读"]],
         "outcome": "维护日志、同步结果与发布记录"
       }
     ];
@@ -2741,7 +2741,7 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
         ["范围检查", "ls-remote", "PR/MR"],
         [
           ["本地", [schemaNode("工作区状态", "暂存 / 未暂存 / 未跟踪"), schemaNode("提交记录", "操作前状态与提交范围", "artifact"), schemaNode("范围检查", "check_r0push_scope.py", "gate"), schemaNode("阻塞条件", "无暂存内容、无关改动或范围不明", "gate"), schemaNode("./r0/submit/", "提交记录", "artifact")]],
-          ["远端", [null, schemaNode("远端查询", "上游远端 → origin → 首个远端", "evidence"), schemaNode("ls-remote", "查询时不修改本地引用", "evidence"), schemaNode("目标分支", "test -> main -> master"), schemaNode("提交分支", "r0submit/type-timestamp", "artifact")]],
+          ["远端", [null, schemaNode("远端查询", "优先使用 remote.pushDefault", "evidence", "检查", "优先使用仓库设置的 remote.pushDefault。未设置时，依次选择 upstream、origin 或首个远端。"), schemaNode("ls-remote", "查询时不修改本地引用", "evidence"), schemaNode("目标分支", "test -> main -> master"), schemaNode("提交分支", "r0submit/type-timestamp", "artifact")]],
           ["交付", [null, null, schemaNode("r0push fix", "使用技能目录中的辅助脚本", "core"), schemaNode("创建 PR/MR", "gh / glab / API / URL", "artifact"), schemaNode("操作记录", "PR/MR 链接与远端快照", "artifact")]]
         ],
         [["检查", "提交不得包含无关改动"], ["远端", "远端选择由脚本完成"], ["分支", "当前分支等于目标时创建提交分支"], ["记录", "证据和链接可追溯"]]
@@ -2824,9 +2824,9 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
         [
           ["盘点", [schemaNode("技能目录", "本地安装目录与项目源码"), schemaNode("明确调用", "明确的技能调用记录", "evidence"), schemaNode("一般引用", "清单、目录或路径引用", "evidence"), schemaNode("分类处理", "清理 / 标记 / 保留", "gate"), schemaNode("盘点报告", "已清理 / 已标记 / 已保留", "artifact")]],
           ["治理", [null, schemaNode("规范检查", "输出规范与提示词基线", "gate"), schemaNode("元数据修复", "仅修复低风险元数据"), schemaNode("目标工作区检查", "目标工作区有改动时停止写入", "core"), schemaNode("失败案例", "记录近期失败案例与修正依据", "artifact")]],
-          ["同步", [null, schemaNode("同步预演", "--source-root / --label", "artifact"), schemaNode("链接检查", "本地入口与软链校验", "gate"), schemaNode("远端检查", "publish-four 四个远端预检", "gate", "预检", "指定 github、mirror-a-legacy、origin、mirror-b；确认源码工作区没有未提交改动、HEAD 与目标分支一致，任一远端预检失败就停止发布。"), schemaNode("维护日志", "问题趋势与后续维护计划", "artifact")]]
+          ["同步", [null, schemaNode("同步预演", "--source-root / --label", "artifact"), schemaNode("链接检查", "本地入口与软链校验", "gate"), schemaNode("远端检查", "GitHub 发布预检", "gate", "预检", "确认工作区干净、HEAD 与目标分支一致，并检查 GitHub 连接。预检失败即停止发布。"), schemaNode("维护日志", "问题趋势与后续维护计划", "artifact")]]
         ],
-        [["检查", "证据不足时只标记"], ["维护原则", "无明确收益则保持原状"], ["同步", "目标工作区有改动时停止写入"], ["发布", "四个远端预检通过后发布"]]
+        [["检查", "证据不足时只标记"], ["维护原则", "无明确收益则保持原状"], ["同步", "目标工作区有改动时停止写入"], ["发布", "GitHub 预检通过后发布"]]
       )
     };
 
