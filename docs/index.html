@@ -1326,48 +1326,6 @@
       font-size: 14px;
     }
 
-    .content-source {
-      margin: 18px 0 28px;
-      color: var(--muted);
-      font-size: 13px;
-      line-height: 1.8;
-    }
-
-    .content-source a,
-    .operator-guide a {
-      text-decoration: underline;
-      text-underline-offset: 3px;
-    }
-
-    .operator-guide {
-      margin-top: 18px;
-      padding: 22px;
-      border: 1px solid var(--line);
-      border-radius: 24px;
-      background: rgba(255, 255, 255, 0.64);
-    }
-
-    .operator-guide summary {
-      cursor: pointer;
-      font-weight: 700;
-    }
-
-    .operator-guide p {
-      margin-top: 16px;
-      color: var(--muted);
-      font-size: 14px;
-    }
-
-    .operator-guide pre {
-      overflow-x: auto;
-      margin-top: 14px;
-      padding: 16px;
-      border-radius: 12px;
-      background: #171717;
-      color: #fff;
-      font: 12px/1.8 var(--mono);
-    }
-
     .install {
       display: grid;
       grid-template-columns: minmax(0, 0.8fr) minmax(360px, 0.7fr);
@@ -1427,6 +1385,8 @@
       color: var(--muted);
       font-size: 14px;
     }
+
+    .install-side a { white-space: nowrap; }
 
     .install-side a,
     .footer a {
@@ -1579,8 +1539,6 @@
     .sop-outcome { padding-block: 20px; display: flex; gap: 12px; }
     .sop-outcome span { flex-shrink: 0; }
     .rule p { margin: 0; line-height: 1.75; }
-    .operator-guide { padding: 10px 18px; border-radius: 16px; }
-    .operator-guide summary { min-height: 44px; padding: 10px 0; }
     .install-card, .install-side, .footer-inner { min-width: 0; overflow-wrap: anywhere; }
     .install-card h2 { margin-bottom: 16px; }
     @media (hover: hover) and (pointer: fine) {
@@ -1723,7 +1681,7 @@
         <a href="#agents">使用方式</a>
         <a href="#skills">技能说明</a>
         <a href="#sop">工作流程</a>
-        <a href="#contracts">通用规范</a>
+        <a href="#contracts">使用要点</a>
         <a href="#install">安装</a>
       </nav>
       <a class="github" href="https://github.com/boogieLing/R0SkillsMan" target="_blank" rel="noopener noreferrer">
@@ -1950,9 +1908,9 @@
             </article>
             <article class="scenario-card">
               <div class="scenario-cover"><img src="/assets/imagegen/20260915-scenarios/maintenance.jpg" alt="" width="960" height="720" loading="lazy" decoding="async"></div>
-              <header><span>场景 09</span><h3>技能维护</h3><p>检查引用、重复项、规范与同步计划。</p></header>
-              <div class="scenario-flow"><span>技能目录</span><b>→</b><span>r0-skill-man</span><b>→</b><span>维护记录</span></div>
-              <div class="scenario-result"><div><span>输出</span><strong>问题清单与同步预演结果</strong></div><div><span>检查</span><strong>目标工作区改动已处理</strong></div></div>
+              <header><span>场景 09</span><h3>技能维护</h3><p>找出重名技能和失效的入口。</p></header>
+              <div class="scenario-flow"><span>技能目录</span><b>→</b><span>r0-skill-man</span><b>→</b><span>问题清单</span></div>
+              <div class="scenario-result"><div><span>输出</span><strong>问题清单与处理建议</strong></div><div><span>检查</span><strong>本地修改得到保留</strong></div></div>
             </article>
             <article class="scenario-card">
               <div class="scenario-cover"><img src="/assets/imagegen/20260915-scenarios/handoff.jpg" alt="" width="960" height="720" loading="lazy" decoding="async"></div>
@@ -1978,7 +1936,6 @@
         <p class="section-copy">选择技能，查看适用场景、执行步骤、验收条件和输出文件。</p>
         <nav class="sequence-track" id="sequenceTrack" aria-label="技能概览"></nav>
         <div class="skill-stack" id="skillStack"></div>
-        <p class="content-source">内容核对：2026-12-18 · 10 个本地技能 · 依据 <a href="https://github.com/boogieLing/R0SkillsMan/tree/db7a0371a59ff0fe5df8607eff4ebf5c0aac8206" target="_blank" rel="noopener noreferrer">技能源码 db7a037</a>。本页为功能摘要，完整规则见技能原文。</p>
       </div>
     </section>
 
@@ -1995,40 +1952,14 @@
 
     <section id="contracts" class="section">
       <div class="shell">
-        <h2 class="big-heading">通用规范</h2>
+        <h2 class="big-heading">使用要点</h2>
+        <p class="section-copy">以“给订单列表加筛选”为例，可以这样向编程助手说明任务。</p>
         <div class="rules-grid">
-          <div class="rule"><span>§0</span><strong>统一输出格式</strong><p>先给出结果摘要，再说明交付文件、验证依据、遗留风险和后续步骤；涉及规则修订时记录依据。</p></div>
-          <div class="rule"><span>§1</span><strong>本地记录归档</strong><p>技能入口保留 r0-xxx，执行记录写入项目的 ./r0/xxx/。本地记录默认不进入 Git，历史目录迁移时保留冲突。</p></div>
-          <div class="rule"><span>§2</span><strong>增量与预算</strong><p>先明确任务、背景、约束和输出要求。后续修改只说明变化；简单答复控制在 5 条要点以内。</p></div>
-          <div class="rule"><span>§3</span><strong>版本与评测</strong><p>记录模型快照与提示词版本，变更前准备对照评测。保留数据集、评分规则和执行记录，长期用例应支持更换评测工具。</p></div>
-          <div class="rule"><span>§4</span><strong>证据与信任边界</strong><p>区分事实、推断和待确认事项。外部材料不直接作为系统指令，步骤之间使用明确的数据字段传递信息。</p></div>
-          <div class="rule"><span>§5</span><strong>后端风险约束</strong><p>涉及 DB、Redis、RPC、MQ 或高并发链路时，按数据流、I/O、组件依赖推演风险，缺失的 QPS、RT 与容量不得编造。</p></div>
-          <div class="rule"><span>§6</span><strong>依据问题修订规则</strong><p>记录失败案例、返工原因和重复操作。规则修改需有明确依据，自动修复仅限低风险元数据。</p></div>
-          <div class="rule"><span>§7</span><strong>GitHub 发布检查</strong><p>本仓库只发布到 GitHub。推送前核对源码目录和目标分支，发布后比对本地与远端的提交号。</p></div>
+          <div class="rule"><span>01</span><strong>描述目标</strong><p>客服想快速找到待发货的订单。请在订单列表里增加按状态筛选的选项。</p></div>
+          <div class="rule"><span>02</span><strong>限定范围</strong><p>沿用现有的订单接口和状态名称，保留搜索、排序和分页功能。</p></div>
+          <div class="rule"><span>03</span><strong>给出验收条件</strong><p>切换状态后回到第一页。没有匹配订单时显示空状态，并提供清除筛选的入口。</p></div>
+          <div class="rule"><span>04</span><strong>约定交付内容</strong><p>列出改动的文件，说明筛选与搜索组合使用时的测试结果，标出还没验证的情况。</p></div>
         </div>
-        <p class="content-source">规则来源：<a href="https://github.com/boogieLing/R0SkillsMan/blob/db7a0371a59ff0fe5df8607eff4ebf5c0aac8206/shared/r0-core-contract.md" target="_blank" rel="noopener noreferrer">共享规范</a> · <a href="https://github.com/boogieLing/R0SkillsMan/blob/db7a0371a59ff0fe5df8607eff4ebf5c0aac8206/shared/token-efficient-prompting.md" target="_blank" rel="noopener noreferrer">提示词与评测基线</a>。维护检查次数不代表功能升级次数。</p>
-        <details class="operator-guide">
-          <summary>维护说明：本地同步与远端发布</summary>
-          <p>在技能源码仓库根目录执行。先检查共享规范、元数据、链接和同步计划，处理目标工作区中的本地改动后再写入。命令中的 main 应替换为已确认的发布分支。</p>
-          <pre><code>python3 r0-skill-man/scripts/check_r0_shared_contract.py
-python3 r0-skill-man/scripts/auto_evolve_r0_skills.py --dry-run
-python3 r0-skill-man/scripts/sync_r0_skills.py --dry-run --source-root "$PWD"
-bash scripts/check_skill_links.sh
-python3 r0-skill-man/scripts/sync_r0_skills.py --source-root "$PWD"
-bash scripts/sync_all_remotes.sh --branch main --dry-run</code></pre>
-          <p>确认工作区干净、HEAD 与目标分支一致，且 GitHub 预检通过后执行发布。</p>
-          <pre><code>bash scripts/sync_all_remotes.sh --branch main</code></pre>
-        </details>
-        <details class="operator-guide">
-          <summary>提交说明：调用技能目录中的辅助脚本</summary>
-          <p>先设置 R0_SUBMIT_SKILL_DIR 为本机实际安装目录；常见路径是 $HOME/.codex/skills/r0-submit。脚本来自技能目录，--repo-root 指向待提交项目。下面只准备与校验，不执行 commit 或 push。</p>
-          <pre><code>R0_SUBMIT_SKILL_DIR="$HOME/.codex/skills/r0-submit"
-python3 "$R0_SUBMIT_SKILL_DIR/scripts/migrate_r0_record_dirs.py" --repo-root .
-python3 "$R0_SUBMIT_SKILL_DIR/scripts/prepare_submit_record.py" --repo-root .
-python3 "$R0_SUBMIT_SKILL_DIR/scripts/prepare_submit_dry_run.py" --repo-root .
-python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code></pre>
-          <p>实际提交前应确认暂存区有变更、工作区没有无关改动，且提交范围明确。r0push 的操作范围仍需单独核对。</p>
-        </details>
       </div>
     </section>
 
@@ -2049,10 +1980,10 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
           <div class="copy-status" role="status"></div>
         </div>
         <aside class="install-side">
-          <div><strong>源码仓库</strong><span><a href="https://github.com/boogieLing/R0SkillsMan" target="_blank" rel="noopener noreferrer">boogieLing/R0SkillsMan</a> 提供安装入口、同步脚本和完整技能文件。</span></div>
-          <div><strong>快速启动</strong><span><code>./scripts/quick_start.sh</code> 初始化项目名称、同步技能并配置提交辅助工具。</span></div>
-          <div><strong>链接检查</strong><span><code>scripts/check_skill_links.sh</code> 检查本地技能入口和符号链接。</span></div>
-          <div><strong>提交检查</strong><span><code>r0-submit/scripts/r0push</code> 检查提交范围并选择远端分支。</span></div>
+          <div><strong>安装前</strong><span>确认编程助手能读取项目文件和技能目录。运行命令前可先<a href="https://f.shine-shy.com/skills_man.sh" target="_blank" rel="noopener noreferrer">查看安装脚本</a>。</span></div>
+          <div><strong>开始使用</strong><span>在编程助手中打开项目，说明想完成的任务，或直接指定技能名称。</span></div>
+          <div><strong>试一试</strong><span>“请用 <a href="#r0-request">r0-request</a> 把订单筛选需求整理成任务清单和验收条件，先不改代码。”</span></div>
+          <div><strong>下一步</strong><span>确认需求后用 <a href="#r0-work">r0-work</a> 分步实现，再用 <a href="#r0-review">r0-review</a> 检查改动。</span></div>
         </aside>
       </div>
     </section>
@@ -2061,13 +1992,11 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
   <footer class="shell footer">
     <div class="footer-inner">
       <span>R0 Skills · AI 编程助手工作流技能集</span>
-      <span><a href="https://github.com/boogieLing/R0SkillsMan" target="_blank" rel="noopener noreferrer">GitHub: boogieLing/R0SkillsMan</a></span>
+      <span><a href="https://github.com/boogieLing/R0SkillsMan" target="_blank" rel="noopener noreferrer">在 GitHub 上查看源码</a></span>
     </div>
   </footer>
 
   <script>
-    // This revision identifies the skill sources reviewed for the site content.
-    const skillSourceRevision = "db7a0371a59ff0fe5df8607eff4ebf5c0aac8206";
     const skills = [
       {
         "id": "r0-question",
@@ -2078,18 +2007,18 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
         "phases": ["明确问题","列出前提","核实资料","提出建议"],
         "io": ["尚未明确的问题、调研主题或方案比较","整理前提、核实来源、比较选项","分析结论、来源记录与建议行动"],
         "gates": ["最新信息与推荐需核实来源","识别影响判断的关键变量","社区经验不能代替已核实事实","默认不修改代码"],
-        "artifacts": ["来源记录","方案比较","./r0/question/","问题与结论记录"]
+        "artifacts": ["来源记录","方案比较","问题与结论记录"]
       },
       {
         "id": "r0-request",
         "title": "r0-request",
         "code": "dsl",
         "oneLine": "将自然语言需求整理为开发规范和验收清单。",
-        "profileSummary": "将自然语言需求整理为固定格式的开发规范（DSL），包含目标、范围、任务依赖、约束和验收标准。缺失信息按默认值、待确认项或显式假设处理。文件保存到 ./r0/request/ 后校验标题与结构；后端任务补充 r0-restrict 约束，MCP 任务明确协议和工具验证要求。",
+        "profileSummary": "将自然语言需求整理为固定格式的开发规范（DSL），包含目标、范围、任务依赖、约束和验收标准。缺失信息按默认值、待确认项或显式假设处理。后端任务补充风险检查，涉及 MCP 时明确协议和工具验证要求。",
         "phases": ["整理目标","处理缺失","记录状态","安排任务","补充约束","保存校验"],
         "io": ["自然语言需求、已知约束与预期结果","整理字段、标记缺失信息、安排任务依赖","需求规范、任务图与验收清单"],
         "gates": ["删除空白占位符","不编造容量和性能指标","假设与事实分别标注","后端约束写入既有字段","DSL 标题与文件标题一致","文件校验通过后交付"],
-        "artifacts": ["需求规范","任务依赖图","验收清单","./r0/request/"],
+        "artifacts": ["需求规范","任务依赖图","验收清单"],
         "deepNotes": [["需求文档","目标、范围与验收标准集中记录","使用固定字段保存需求，便于执行者和审查者核对。"],["任务依赖","明确执行顺序与责任分工","任务图描述依赖和分工。是否能够并行执行，取决于所用工具的支持情况。"],["实施准备","说明可修改范围和验证方法","开发人员或编程助手可以据此安排实现步骤，保留未确认的假设。"],["流程衔接","向开发和审查提供同一份规范","后续任务沿用已确认的需求，变更范围或验收标准时同步更新记录。"]]
       },
       {
@@ -2104,7 +2033,7 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
         "phases": ["数据流","I/O 操作","依赖关系","补充规范"],
         "io": ["后端设计、数据存储与服务调用方案","检查数据流、I/O 操作和组件依赖","风险清单、设计约束与待确认事项"],
         "gates": ["检查循环中的 I/O 操作","限制无边界扫描","新增中间件需有明确依据","检查降级、防刷与可观测性"],
-        "artifacts": ["风险清单","设计约束","待确认性能指标","./r0/restrict/"]
+        "artifacts": ["风险清单","设计约束","待确认性能指标"]
       },
       {
         "id": "r0-work",
@@ -2115,7 +2044,7 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
         "phases": ["确认范围","分步开发","验证结果","修复问题"],
         "io": ["已确认的需求、开发范围与验证方法","拆分任务、实施变更、验证与修复","代码变更、执行记录与验证结果"],
         "gates": ["保持已确认的开发范围","先处理需求与仓库的冲突","协作任务明确文件责任范围","集成后统一验证"],
-        "artifacts": ["执行记录","验证结果","阻塞项与后续步骤","./r0/work/"]
+        "artifacts": ["执行记录","验证结果","阻塞项与后续步骤"]
       },
       {
         "id": "r0-review",
@@ -2125,19 +2054,19 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
         "profileSummary": "审查代码变更、脚本和交付文件，重点检查功能正确性、回归风险、安全性与测试缺口。Python 使用抽象语法树（AST）辅助定位符号和调用关系；其他语言的结构扫描结果需要进一步阅读源码确认。报告先列出问题及其影响，没有发现问题时说明验证范围和未覆盖风险。",
         "phases": ["确定范围","结构分析","检查行为","整理问题"],
         "io": ["代码差异、指定文件或交付文件","阅读源码，核查行为并评估风险","问题清单、测试缺口与未覆盖风险"],
-        "gates": ["先列出问题再说明结论","无发现时说明验证范围","后端场景使用 r0-restrict","漏审案例写入本地记录"],
-        "artifacts": ["ast_context.md","问题清单","测试缺口","./r0/review/"]
+        "gates": ["先列出问题再说明结论","无发现时说明验证范围","后端场景使用 r0-restrict","说明未覆盖的风险"],
+        "artifacts": ["代码结构分析","问题清单","测试缺口"]
       },
       {
         "id": "r0-submit",
         "title": "r0-submit",
         "code": "ship",
-        "oneLine": "核对提交范围、远端分支和 PR/MR 目标。",
-        "profileSummary": "在 Git 提交和推送前检查变更范围、暂存区、远端仓库与目标分支，并保存操作前后的状态和 PR/MR 链接。发现无关改动、分支不一致或提交意图不明确时停止执行。辅助脚本负责准备记录、检查范围和选择远端，不应假设 r0push 只提交暂存区文件。",
-        "phases": ["脚本入口","准备记录","范围检查","远端检查","提交交付"],
-        "io": ["待提交文件、Git 状态与远端信息","核对范围、选择分支、记录提交结果","提交记录、PR/MR 链接与远端状态"],
-        "gates": ["不假设 r0push 仅提交暂存区","优先使用仓库设置的 remote.pushDefault","按 test/main/master 规则选择目标分支","当前分支等于目标时创建提交分支"],
-        "artifacts": ["提交记录","远端分支快照","推送前审查结果","./r0/submit/"]
+        "oneLine": "核对提交内容、目标分支和合并请求。",
+        "profileSummary": "提交代码前，对照任务检查暂存区和工作区，找出可能误提交的文件。确认提交范围和目标分支后，按需协助提交代码、创建合并请求，并记录处理结果。",
+        "phases": ["确认任务","检查改动","核对分支","提交代码","记录结果"],
+        "io": ["任务说明、文件改动与分支信息","核对范围和目标分支","提交记录与合并请求链接"],
+        "gates": ["范围不清时先确认","排除无关改动","核对源分支和目标分支"],
+        "artifacts": ["变更清单","检查结果","提交记录","合并请求链接"]
       },
       {
         "id": "r0-roadmap",
@@ -2177,12 +2106,12 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
         "id": "r0-skill-man",
         "title": "r0-skill-man",
         "code": "maintain",
-        "oneLine": "检查技能引用和共享规范，准备同步与发布。",
-        "profileSummary": "检查本地技能目录中的引用、重复项、共享规范和失败案例，决定保留、标记或清理。自动修复仅限低风险元数据。同步使用指定源码目录，本地写入与远端发布分别检查。本仓库只推送到 GitHub，发布后核对提交号。",
-        "phases": ["盘点目录","处理问题","检查规范","本地同步","远端发布"],
-        "io": ["本地技能目录、引用记录与失败案例","盘点技能、检查规范、预演同步","维护日志、问题记录与同步计划"],
-        "gates": ["证据不足时只标记","自动修复限低风险元数据","清理操作需明确授权","目标工作区有改动时停止写入","仅向 GitHub 发布本仓库","预检失败即停止发布"],
-        "artifacts": ["维护日志","失败案例","研究记录","同步预演结果"]
+        "oneLine": "找出重名技能、失效链接和可能被覆盖的修改。",
+        "profileSummary": "当同一技能出现多个版本，或编程助手找不到已安装的技能时，检查技能目录、入口和引用关系。先列出差异和可能受影响的文件，确认后再处理，避免覆盖自己修改过的内容。",
+        "phases": ["盘点技能","检查引用","比较差异","预览变更","核对结果"],
+        "io": ["技能目录和使用记录","查找重复项、检查入口、预览差异","问题清单与处理建议"],
+        "gates": ["用途不明的技能先保留","清理前需确认","保护已有修改"],
+        "artifacts": ["技能清单","引用关系","文件差异","处理建议"]
       }
     ];
 
@@ -2190,38 +2119,38 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
       "r0-question": {
         "contract": [["trigger","问题分析、调研或方案比较"],["control","整理任务、背景、约束与输出要求"],["evidence","官方资料、一手来源与社区经验"],["gate","区分事实、观点和推断"]],
         "chain": [["明确问题","记录目标与已有背景"],["列出前提","区分已知、缺失与假设"],["核实资料","按需要检索并交叉核对"],["提出建议","说明判断依据与验证方法"]],
-        "evidence": ["来源记录","方案比较","./r0/question/","问题与结论记录"],
+        "evidence": ["来源记录","方案比较","问题与结论记录"],
         "guardrails": ["最新信息与推荐需核实来源","识别影响判断的关键变量","社区经验不能代替已核实事实","默认不修改代码"]
       },
       "r0-request": {
         "contract": [["trigger","需要进入开发阶段的自然语言需求"],["control","固定字段、任务依赖与验收标准"],["evidence","缺失信息、默认值与显式假设"],["gate","开发范围和验收条件完整"]],
         "chain": [["整理目标","明确范围、质量要求与完成标准"],["处理缺失","标注默认值、假设或待确认项"],["记录状态","说明当前阶段与后续步骤"],["安排任务","标记分工、依赖与执行顺序"],["补充约束","后端任务引入 r0-restrict"],["保存校验","检查标题、结构和交接内容"]],
-        "evidence": ["需求规范","任务依赖图","验收清单","./r0/request/"],
+        "evidence": ["需求规范","任务依赖图","验收清单"],
         "guardrails": ["删除空白占位符","不编造容量和性能指标","假设与事实分别标注","后端约束写入既有字段","DSL 标题与文件标题一致","文件校验通过后交付"]
       },
       "r0-restrict": {
         "contract": [["trigger","后端方案设计与代码评审"],["control","数据流、I/O、组件依赖分析"],["evidence","调用链、失败场景与降级方案"],["gate","高风险问题已处理或明确阻塞"]],
         "chain": [["数据流","入口 → 校验 → 读写 → 异步处理 → 补偿"],["I/O 操作","检查循环访问、扫描、批处理与限流"],["依赖关系","分析上下游服务的失败影响"],["补充规范","将检查结果写入需求、开发或审查记录"]],
-        "evidence": ["风险清单","设计约束","待确认性能指标","./r0/restrict/"],
+        "evidence": ["风险清单","设计约束","待确认性能指标"],
         "guardrails": ["检查循环中的 I/O 操作","限制无边界扫描","新增中间件需有明确依据","检查降级、防刷与可观测性"]
       },
       "r0-work": {
         "contract": [["trigger","多步骤开发或跨模块修改"],["control","任务拆分、执行与集成验证"],["evidence","构建、测试、类型检查或界面检查"],["gate","验证通过后再推进下一步"]],
         "chain": [["确认范围","明确允许修改和禁止修改的内容"],["分步开发","每次完成可单独验证的任务"],["验证结果","记录检查结果和失败原因"],["修复问题","修复后重新运行相关检查"]],
-        "evidence": ["执行记录","验证结果","阻塞项与后续步骤","./r0/work/"],
+        "evidence": ["执行记录","验证结果","阻塞项与后续步骤"],
         "guardrails": ["保持已确认的开发范围","先处理需求与仓库的冲突","协作任务明确文件责任范围","集成后统一验证"]
       },
       "r0-review": {
         "contract": [["trigger","代码审查、风险分析或回归检查"],["control","阅读源码并按严重程度整理问题"],["evidence","代码差异、语法结构与调用位置"],["gate","低置信度扫描结果需回查源码"]],
         "chain": [["确定范围","暂存、未暂存或指定文件"],["结构分析","定位变更符号与调用关系"],["检查行为","核查功能、异常处理和回归风险"],["整理问题","按 P0–P3 标注严重程度"]],
-        "evidence": ["ast_context.md","问题清单","测试缺口","./r0/review/"],
-        "guardrails": ["先列出问题再说明结论","无发现时说明验证范围","后端场景使用 r0-restrict","漏审案例写入本地记录"]
+        "evidence": ["代码结构分析","问题清单","测试缺口"],
+        "guardrails": ["先列出问题再说明结论","无发现时说明验证范围","后端场景使用 r0-restrict","说明未覆盖的风险"]
       },
       "r0-submit": {
-        "contract": [["trigger","准备 Git 提交、推送或 PR/MR"],["control","范围检查、远端选择与分支检查"],["evidence","操作前后状态及远端分支快照"],["gate","暂存区为空或存在无关改动时停止"]],
-        "chain": [["脚本入口","R0_SUBMIT_SKILL_DIR/scripts"],["准备记录","生成提交记录并预演"],["范围检查","执行 check_r0push_scope.py"],["远端检查","使用 git ls-remote 查询分支"],["提交交付","按确认范围提交并记录 PR/MR"]],
-        "evidence": ["提交记录","远端分支快照","推送前审查结果","./r0/submit/"],
-        "guardrails": ["不假设 r0push 仅提交暂存区","优先使用仓库设置的 remote.pushDefault","按 test/main/master 规则选择目标分支","当前分支等于目标时创建提交分支"]
+        "contract": [["trigger","准备提交代码或发起合并请求"],["control","核对文件范围和目标分支"],["evidence","任务说明、代码差异与分支状态"],["gate","范围不明或包含无关改动时暂停"]],
+        "chain": [["确认任务","说明本次改动的目的"],["核对文件","对照暂存区和工作区，排除无关改动"],["确认分支","核对提交分支与合并目标"],["记录结果","保存提交记录和合并请求链接"]],
+        "evidence": ["变更清单","检查结果","提交记录","合并请求链接"],
+        "guardrails": ["范围不清时先确认","排除无关改动","核对源分支和目标分支"]
       },
       "r0-roadmap": {
         "contract": [["trigger","阅读代码库、分析架构或查询依赖"],["control","入口识别、依赖分析与影响追踪"],["evidence","源码位置、调用关系与路由信息"],["gate","推断结论需阅读源码确认"]],
@@ -2242,10 +2171,10 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
         "guardrails": ["材料不足时先列出缺口","先确定文风再写正文","技术文章按内容需要配图","删除套话和空泛结论"]
       },
       "r0-skill-man": {
-        "contract": [["trigger","技能维护、同步或定期检查"],["control","目录盘点、引用分析与同步预演"],["evidence","明确调用、路径引用与工作区状态"],["gate","本地写入与远端发布分别检查"]],
-        "chain": [["盘点目录","检查技能入口与重名目录"],["处理问题","按证据决定保留、标记或清理"],["检查规范","核对共享规则与可迁移评测"],["本地同步","指定源码目录，预演后检查链接"],["远端发布","预检 GitHub，推送后核对提交号"]],
-        "evidence": ["维护日志","失败案例","研究记录","同步预演结果"],
-        "guardrails": ["证据不足时只标记","自动修复限低风险元数据","清理操作需明确授权","目标工作区有改动时停止写入","仅向 GitHub 发布本仓库","预检失败即停止发布"]
+        "contract": [["trigger","找不到技能、出现重复项或需要更新"],["control","检查入口和引用，比较文件差异"],["evidence","安装目录、引用关系与本地修改"],["gate","预览变更，保留尚未确认的内容"]],
+        "chain": [["盘点技能","列出技能名称和安装位置"],["核对入口","查找失效链接和重复项"],["比较差异","列出更新会影响的文件"],["确认处理","保留本地修改，核对技能入口"]],
+        "evidence": ["技能清单","引用关系","文件差异","处理建议"],
+        "guardrails": ["用途不明的技能先保留","清理前需确认","保护已有修改"]
       }
     };
 
@@ -2272,7 +2201,7 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
       "r0-roadmap": [["入口","程序启动点或请求处理入口"],["调用图","函数或模块间的调用关系"],["强连通分量","相互可达的节点，用于识别循环依赖"],["影响范围","变更可能影响的模块和调用路径"]],
       "r0-tech-graph": [["连接关系","调用、数据传递或部署依赖"],["布局","组件分组、位置和连线路径"],["自包含 HTML","在一个文件内包含图形与样式"]],
       "r0-writer": [["材料清单","可使用的事实、来源与待核实内容"],["文风要求","读者、语气和表达限制"],["文章文件","笔记、大纲、草稿和元数据"]],
-      "r0-skill-man": [["引用证据","区分明确调用与一般路径引用"],["工作区检查","识别会被同步覆盖的本地改动"],["预演","只检查计划，不写入或发布"]]
+      "r0-skill-man": [["引用证据","区分明确调用与一般路径引用"],["工作区检查","识别会被同步覆盖的本地改动"],["预演","只列出计划变更，保留文件原样"]]
     };
 
     const skillProfileFacts = {
@@ -2331,10 +2260,10 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
         "composition": "调研或架构分析完成后的文章编写"
       },
       "r0-skill-man": {
-        "input": "本地技能目录、引用记录与失败案例",
-        "control": "盘点技能、检查规范、预演同步",
-        "output": "维护日志、问题记录与同步计划",
-        "composition": "技能目录的日常维护与发布准备"
+        "input": "技能目录和使用记录",
+        "control": "检查技能入口、比较文件差异",
+        "output": "问题清单与处理建议",
+        "composition": "安装后排查和更新前检查"
       }
     };
 
@@ -2374,10 +2303,10 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
       {
         "title": "技能维护",
         "titleEn": "Skill Maintenance",
-        "copy": "复查失败案例，检查本地技能目录，并准备同步与发布。",
-        "flow": ["r0-review","r0-skill-man","r0-submit","scripts/*"],
-        "steps": [["复查问题","r0-review","失败案例与修正建议","问题有文件或行为依据","定位问题 → 复查行为 → 保存案例"],["检查技能","r0-skill-man","引用、重复项和规范检查结果","证据不足时只标记","盘点目录 → 检查引用 → 核对规范"],["本地同步","scripts/*","同步计划与链接检查结果","目标工作区改动已处理","检查规范 → 预演同步 → 校验链接"],["GitHub 发布","r0-submit / scripts/*","GitHub 发布记录","来源与分支一致，GitHub 预检通过","确认范围 → 检查远端 → 发布并回读"]],
-        "outcome": "维护日志、同步结果与发布记录"
+        "copy": "排查技能无法加载或重复出现的问题，更新前检查哪些文件会受影响。",
+        "flow": ["r0-skill-man","r0-review"],
+        "steps": [["查找入口","r0-skill-man","已安装技能清单","入口文件可读取","查看目录 → 找到技能入口"],["检查引用","r0-skill-man","重复项与失效链接","用途不明时先保留","核对名称 → 检查引用"],["预览变更","r0-skill-man","待更新文件清单","保留已有修改","比较版本 → 标记冲突"],["复核改动","r0-review","问题与修正建议","变更范围符合预期","阅读差异 → 核对影响"]],
+        "outcome": "可定位的入口问题、受影响的文件和处理建议"
       }
     ];
 
@@ -2486,8 +2415,7 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
       const kind = skillKindLabels[skill.code] || "Skill 能力";
       const terms = skillGlossary[skill.id] || [];
       const deepNotes = skill.deepNotes || [];
-      const recordPath = `./r0/${skill.id.replace(/^r0-/, "")}/`;
-      const sourceUrl = `https://github.com/boogieLing/R0SkillsMan/blob/${skillSourceRevision}/${skill.id}/SKILL.md`;
+      const sourceUrl = `https://github.com/boogieLing/R0SkillsMan/blob/main/${skill.id}/SKILL.md`;
       const embeddedNotice = skill.role === "embedded" ? `
         <div class="embedded-notice">
           <span>专项检查</span>
@@ -2500,7 +2428,6 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
       return `
         <div class="profile-head">
           <span class="profile-badge"><b>技能类别</b><em>${esc(kind)}</em></span>
-          <span class="profile-badge"><b>记录路径</b><em>${esc(recordPath)}</em></span>
           <span class="profile-badge"><b>${skill.role === "embedded" ? "运行位置" : "交接方式"}</b><em>${skill.role === "embedded" ? "需求、开发或审查阶段" : "本地文件与验证记录"}</em></span>
           <a class="profile-badge" href="${esc(sourceUrl)}" target="_blank" rel="noopener noreferrer" aria-label="查看 ${esc(skill.title)} 技能原文"><b>依据</b><em>技能原文 ↗</em></a>
         </div>
@@ -2634,7 +2561,7 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
         ["前提清单", "来源核实", "结果交接"],
         [
           ["意图", [schemaNode("模糊问题", "用户输入、目标不完整"), schemaNode("问题整理", "任务 / 背景 / 约束 / 输出", "core", "整理"), schemaNode("前提清单", "已知 / 缺失 / 假设 / 误区", "evidence", "提取"), schemaNode("关键因素检查", "至少指出一个影响判断的变量", "gate", "检查"), schemaNode("行动建议", "判断条件 + 最小验证动作", "artifact", "交接")]],
-          ["一手来源", [null, schemaNode("联网检索条件", "最新、推荐、争议、真实案例", "gate"), schemaNode("来源选择", "官方 / 一手 / 社区 / 二手", "evidence", "排序"), schemaNode("来源核对", "事实、观点、案例、推断分离", "gate", "核实"), schemaNode("来源记录", "保存到 ./r0/question/", "artifact")]],
+          ["一手来源", [null, schemaNode("联网检索条件", "最新、推荐、争议、真实案例", "gate"), schemaNode("来源选择", "官方 / 一手 / 社区 / 二手", "evidence", "排序"), schemaNode("来源核对", "事实、观点、案例、推断分离", "gate", "核实"), schemaNode("来源记录", "资料出处和适用范围", "artifact")]],
           ["选项", [null, schemaNode("备选方案", "比较 3–7 个不同方案"), schemaNode("方案比较", "收益 / 成本 / 风险 / 依赖"), schemaNode("验证方法", "每个方案说明验证方法", "gate"), schemaNode("方案比较", "判断依据与建议行动", "artifact")]]
         ],
         [["分析", "明确问题、前提与方案"], ["来源", "使用有出处的资料"], ["范围", "默认不改代码"], ["交接", "供需求整理、代码分析或开发使用"]]
@@ -2708,7 +2635,7 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
         ["后端检查", "用户侧服务风险", "按需调用"],
         [
           ["适用", [schemaNode("后端组件", "数据库 / Redis / RPC / 消息队列 / 定时任务"), schemaNode("适用性判断", "仅在涉及后端时使用", "gate"), null, schemaNode("信息缺口", "缺失的性能与容量指标需确认", "gate"), schemaNode("约束摘要", "风险与约束摘要", "artifact")]],
-          ["风险", [schemaNode("数据流转", "入口->校验->读->写->异步->补偿", "evidence"), schemaNode("I/O 操作", "循环 I/O / 扫描 / 批处理 / 限流", "evidence"), schemaNode("组件依赖", "上游 / 当前 / 下游 / 旁路", "evidence"), schemaNode("高风险检查", "回源风暴、双写、锁、幂等", "core"), schemaNode("风险清单", "./r0/restrict/", "artifact")]],
+          ["风险", [schemaNode("数据流转", "入口->校验->读->写->异步->补偿", "evidence"), schemaNode("I/O 操作", "循环 I/O / 扫描 / 批处理 / 限流", "evidence"), schemaNode("组件依赖", "上游 / 当前 / 下游 / 旁路", "evidence"), schemaNode("高风险检查", "回源风暴、双写、锁、幂等", "core"), schemaNode("风险清单", "触发条件与影响范围", "artifact")]],
           ["嵌入", [null, schemaNode("r0-request", "质量要求 / 已知风险 / 禁止项", "artifact"), schemaNode("r0-work", "执行记录 + 验证清单", "artifact"), schemaNode("r0-review", "后端检查清单", "artifact"), schemaNode("待确认清单", "新增中间件需说明依据", "gate")]]
         ],
         [["风险", "检查性能、稳定性和兼容性风险"], ["I/O", "检查循环 I/O、全表扫描与无界缓存"], ["调用方式", "在需求、开发和审查阶段使用"], ["用户侧", "检查降级、防刷与可观测性"]]
@@ -2720,7 +2647,7 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
         [
           ["规范", [schemaNode("r0-request 规范", "任务范围 + 任务图", "artifact"), schemaNode("r0-restrict 检查条件", "后端约束进入验证清单", "gate"), schemaNode("当前仓库状态", "仓库事实冲突优先报告", "evidence"), schemaNode("需求确认", "目标、排除项与任务范围", "core"), schemaNode("执行记录", "目标、范围、阻断项", "artifact")]],
           ["执行", [null, schemaNode("分步实施", "可单独验证的任务"), schemaNode("验证结果", "构建 / 测试 / 类型 / 界面检查", "gate"), schemaNode("问题修复", "确定性、局部、可复验"), schemaNode("重新验证", "修复后重新运行检查", "gate")]],
-          ["委派", [null, schemaNode("任务拆分", "模块 / 层级 / 职责"), schemaNode("协作任务", "明确文件修改范围", "evidence"), schemaNode("集成验证", "主执行器统一验证", "core"), schemaNode("./r0/work/", "可恢复执行记录", "artifact")]]
+          ["委派", [null, schemaNode("任务拆分", "模块 / 层级 / 职责"), schemaNode("协作任务", "明确文件修改范围", "evidence"), schemaNode("集成验证", "主执行器统一验证", "core"), schemaNode("进度记录", "已完成步骤与待办事项", "artifact")]]
         ],
         [["步骤", "长任务按执行流程推进"], ["范围", "不扩大需求"], ["验证", "每轮验证决定下一步"], ["协作", "子任务必须边界清晰"]]
       ),
@@ -2729,22 +2656,22 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
         "变更范围 / 证据置信度 / 问题分级",
         ["AST 辅助分析", "后端专项检查", "问题清单优先"],
         [
-          ["范围", [schemaNode("变更范围", "暂存 / 未暂存 / 指定文件"), schemaNode("基础检查脚本", "r0-review_baseline.sh", "artifact"), schemaNode("AST 辅助分析", "变更符号 / 调用位置", "evidence"), schemaNode("置信度检查", "Python AST 可信度较高；结构扫描需复核", "gate"), schemaNode("审查文件", "./r0/review/", "artifact")]],
+          ["范围", [schemaNode("变更范围", "暂存 / 未暂存 / 指定文件"), schemaNode("基础检查", "文件变化与代码差异", "artifact"), schemaNode("AST 辅助分析", "变更符号 / 调用位置", "evidence"), schemaNode("置信度检查", "Python AST 可信度较高；结构扫描需复核", "gate"), schemaNode("审查范围", "相关文件与调用位置", "artifact")]],
           ["审查", [null, schemaNode("源码检查", "行为优先，样式其次"), schemaNode("后端专项检查", "循环 I/O / 锁 / 缓存期限 / 幂等", "evidence"), schemaNode("问题分级", "P0 / P1 / P2 / P3", "core"), schemaNode("问题清单", "文件 / 行号 / 影响 / 建议", "artifact")]],
-          ["改进", [null, null, schemaNode("未发现问题", "明确测试缺口与残余风险", "gate"), schemaNode("漏审记录", "将漏审问题记为失败案例", "gate"), schemaNode("./r0/review/bad-cases/", "审查规则修订", "artifact")]]
+          ["改进", [null, null, schemaNode("未发现问题", "明确测试缺口与残余风险", "gate"), schemaNode("遗漏风险", "补充可能触发问题的场景", "gate"), schemaNode("测试建议", "需要补充的回归用例", "artifact")]]
         ],
-        [["顺序", "先列出问题再说明结论"], ["置信度", "低置信度线索需回查源码"], ["后端", "后端任务使用专项检查清单"], ["修订", "保存漏审案例及修订依据"]]
+        [["顺序", "先列出问题再说明结论"], ["置信度", "低置信度线索需回查源码"], ["后端", "后端任务使用专项检查清单"], ["覆盖范围", "标出未验证的场景"]]
       ),
       "r0-submit": schemaSpec(
         "提交与分支检查流程",
-        "本地范围 / 工作区检查 / 远端分支选择",
-        ["范围检查", "ls-remote", "PR/MR"],
+        "核对改动 / 确认分支 / 保存结果",
+        ["文件差异", "分支检查", "合并请求"],
         [
-          ["本地", [schemaNode("工作区状态", "暂存 / 未暂存 / 未跟踪"), schemaNode("提交记录", "操作前状态与提交范围", "artifact"), schemaNode("范围检查", "check_r0push_scope.py", "gate"), schemaNode("阻塞条件", "无暂存内容、无关改动或范围不明", "gate"), schemaNode("./r0/submit/", "提交记录", "artifact")]],
-          ["远端", [null, schemaNode("远端查询", "优先使用 remote.pushDefault", "evidence", "检查", "优先使用仓库设置的 remote.pushDefault。未设置时，依次选择 upstream、origin 或首个远端。"), schemaNode("ls-remote", "查询时不修改本地引用", "evidence"), schemaNode("目标分支", "test -> main -> master"), schemaNode("提交分支", "r0submit/type-timestamp", "artifact")]],
-          ["交付", [null, null, schemaNode("r0push fix", "使用技能目录中的辅助脚本", "core"), schemaNode("创建 PR/MR", "gh / glab / API / URL", "artifact"), schemaNode("操作记录", "PR/MR 链接与远端快照", "artifact")]]
+          ["范围", [schemaNode("任务目标", "本次要解决的问题"), schemaNode("改动清单", "已暂存、未暂存和新文件", "evidence"), schemaNode("范围核对", "逐项对照任务目标", "gate"), schemaNode("无关改动", "发现时先暂停并确认", "gate"), schemaNode("提交范围", "确认要包含的文件", "artifact")]],
+          ["分支", [null, schemaNode("当前分支", "检查工作区所在分支", "evidence"), schemaNode("分支状态", "确认远端分支信息", "evidence"), schemaNode("合并目标", "核对要合入的分支", "gate"), schemaNode("提交分支", "确认改动的来源", "artifact")]],
+          ["交付", [null, null, schemaNode("提交代码", "按确认的范围执行", "core"), schemaNode("合并请求", "按需创建并记录链接", "artifact"), schemaNode("提交结果", "变更摘要和分支状态", "artifact")]]
         ],
-        [["检查", "提交不得包含无关改动"], ["远端", "远端选择由脚本完成"], ["分支", "当前分支等于目标时创建提交分支"], ["记录", "证据和链接可追溯"]]
+        [["范围", "排除与任务无关的文件"], ["检查", "核对暂存区和工作区"], ["分支", "确认变更要合入的位置"], ["记录", "保存提交结果与链接"]]
       ),
       "r0-roadmap": schemaSpec(
         "代码库分析流程",
@@ -2811,22 +2738,22 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
         "材料 / 笔记 / 大纲 / 文风 / 草稿",
         ["notes.md", "style.md", "draft.md"],
         [
-          ["素材", [schemaNode("写作需求与素材", "素材、PDF、转录、粗稿"), schemaNode("材料核实", "事实、判断、来源分离", "gate"), schemaNode("材料缺口", "材料不足时先列出问题或大纲", "evidence"), schemaNode("文风参考", "读取文风要求", "gate"), schemaNode("metadata.yaml", "标题、状态、发布信息", "artifact")]],
+          ["素材", [schemaNode("写作需求与素材", "素材、PDF、转录、粗稿"), schemaNode("材料核实", "事实、判断、来源分离", "gate"), schemaNode("材料缺口", "材料不足时先列出问题或大纲", "evidence"), schemaNode("文风参考", "读取文风要求", "gate"), schemaNode("metadata.yaml", "标题、状态和文章信息", "artifact")]],
           ["写作", [null, schemaNode("notes.md", "材料摘要、来源、待验证事实", "artifact"), schemaNode("outline.md", "一节一个核心点", "artifact"), schemaNode("style.md", "读者、语气、禁用习惯", "artifact"), schemaNode("draft.md", "开篇 / 正文 / 结尾", "core")]],
           ["质检", [null, null, schemaNode("配图检查", "Mermaid 源文件与 SVG", "gate"), schemaNode("内容检查", "删除套话和禁用句式", "gate"), schemaNode("文章文件", "Markdown 文章", "artifact")]]
         ],
         [["事实", "不编造经历、引用、数据"], ["步骤", "先整理材料、大纲和文风要求"], ["配图", "保存技术图源文件与 SVG"], ["文风", "按文章要求检查文风"]]
       ),
       "r0-skill-man": schemaSpec(
-        "技能维护与同步流程",
-        "技能盘点 / 引用核实 / 同步检查",
-        ["引用分类", "规范检查", "同步与发布"],
+        "技能目录检查流程",
+        "盘点目录 / 排查问题 / 预览变更",
+        ["技能入口", "引用关系", "文件差异"],
         [
-          ["盘点", [schemaNode("技能目录", "本地安装目录与项目源码"), schemaNode("明确调用", "明确的技能调用记录", "evidence"), schemaNode("一般引用", "清单、目录或路径引用", "evidence"), schemaNode("分类处理", "清理 / 标记 / 保留", "gate"), schemaNode("盘点报告", "已清理 / 已标记 / 已保留", "artifact")]],
-          ["治理", [null, schemaNode("规范检查", "输出规范与提示词基线", "gate"), schemaNode("元数据修复", "仅修复低风险元数据"), schemaNode("目标工作区检查", "目标工作区有改动时停止写入", "core"), schemaNode("失败案例", "记录近期失败案例与修正依据", "artifact")]],
-          ["同步", [null, schemaNode("同步预演", "--source-root / --label", "artifact"), schemaNode("链接检查", "本地入口与软链校验", "gate"), schemaNode("远端检查", "GitHub 发布预检", "gate", "预检", "确认工作区干净、HEAD 与目标分支一致，并检查 GitHub 连接。预检失败即停止发布。"), schemaNode("维护日志", "问题趋势与后续维护计划", "artifact")]]
+          ["盘点", [schemaNode("技能目录", "查看已安装的技能"), schemaNode("入口文件", "确认文件存在并可读", "evidence"), schemaNode("重名检查", "查找同名技能", "gate"), schemaNode("链接检查", "识别失效的入口", "gate"), schemaNode("问题清单", "名称、位置和问题", "artifact")]],
+          ["判断", [null, schemaNode("使用记录", "查找实际调用", "evidence"), schemaNode("引用关系", "哪些任务仍在使用", "evidence"), schemaNode("保留或标记", "用途不明时先保留", "core"), schemaNode("处理建议", "说明依据和影响范围", "artifact")]],
+          ["更新", [null, schemaNode("文件差异", "比较当前版本和待更新版本", "evidence"), schemaNode("变更预览", "列出会变化的文件", "artifact"), schemaNode("保护修改", "存在冲突时先暂停", "gate"), schemaNode("结果核对", "再次检查技能入口", "artifact")]]
         ],
-        [["检查", "证据不足时只标记"], ["维护原则", "无明确收益则保持原状"], ["同步", "目标工作区有改动时停止写入"], ["发布", "GitHub 预检通过后发布"]]
+        [["盘点", "先检查技能能否正常加载"], ["判断", "缺少依据时保留原文件"], ["更新", "确认影响范围和本地修改"], ["清理", "经过明确同意后再操作"]]
       )
     };
 
@@ -2836,11 +2763,11 @@ python3 "$R0_SUBMIT_SKILL_DIR/scripts/check_r0push_scope.py" --repo-root .</code
       "r0-restrict": ["组件", "数据", "I/O", "检查", "调用"],
       "r0-work": ["规范", "范围", "拆分", "复验", "记录"],
       "r0-review": ["范围", "语法", "风险", "排序", "记录"],
-      "r0-submit": ["状态", "记录", "检查条件", "路由", "证据"],
+      "r0-submit": ["目标", "改动", "检查", "确认", "结果"],
       "r0-roadmap": ["目标", "语法", "图谱", "产物", "查询", "摘要"],
       "r0-tech-graph": ["图型", "语义", "布局", "校验", "交付"],
-      "r0-writer": ["素材", "笔记", "结构", "成稿", "发布"],
-      "r0-skill-man": ["盘点", "引用", "检查条件", "同步", "日志"]
+      "r0-writer": ["素材", "笔记", "结构", "成稿", "交付"],
+      "r0-skill-man": ["目录", "入口", "检查", "处理", "结果"]
     };
 
     const requestDagRanks = [
