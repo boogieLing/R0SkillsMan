@@ -361,12 +361,38 @@ clone_repo() {
   SELECTED_REMOTE="$REMOTE"
 }
 
+# Only published main snapshots may cross the one-time history change.
+# Pin a list of SHA-256 fingerprints so it contains no links to old commits.
+migrate_legacy_main() {
+  local repo_dir="$1" target="$2" head status digest manifest
+  [[ "$REMOTE" == github && "$BRANCH" == main &&
+     "$REMOTE_URL" == "https://github.com/boogieLing/R0SkillsMan.git" ]] || return 1
+  [[ "$(git -C "$repo_dir" symbolic-ref -q HEAD)" == refs/heads/main ]] || return 1
+  head="$(git -C "$repo_dir" rev-parse --verify HEAD)" || return 1
+  manifest="$(git -C "$repo_dir" rev-parse --verify "$target:scripts/legacy-main.sha256")" || return 1
+  [[ "$manifest" == 215cf359636bfbad5a7ccabe26f427e9591e517b ]] || return 1
+  digest="$(python3 -c 'import hashlib, sys; print(hashlib.sha256(sys.argv[1].encode("ascii")).hexdigest())' "$head")" || return 1
+  git -C "$repo_dir" cat-file blob "$manifest" | grep -Fx "$digest" >/dev/null || return 1
+  status="$(git -C "$repo_dir" status --porcelain --untracked-files=normal)" || return 1
+  [[ -z "$status" ]] || return 1
+  git -C "$repo_dir" checkout --no-overwrite-ignore --no-track -B main "$target" || return 1
+  echo "已将旧版安装迁移到当前 main。"
+}
+
 update_repo() {
   local repo_dir="$1" remote_ref="refs/remotes/$REMOTE/$BRANCH"
   # Fetch the selected source without rewriting any existing remote URLs.
   echo "fetch_attempt_remote=$REMOTE"
   git -C "$repo_dir" fetch "$REMOTE_URL" "+refs/heads/$BRANCH:$remote_ref" || return 1
   if git -C "$repo_dir" show-ref --verify --quiet "refs/heads/$BRANCH"; then
+    if ! git -C "$repo_dir" merge-base "refs/heads/$BRANCH" "$remote_ref" >/dev/null; then
+      if ! migrate_legacy_main "$repo_dir" "$remote_ref"; then
+        echo "[BLOCK] 无法安全迁移当前安装。请保留原目录，使用 --install-dir 指定新目录安装。" >&2
+        return 1
+      fi
+      SELECTED_REMOTE="$REMOTE"
+      return 0
+    fi
     git -C "$repo_dir" checkout "$BRANCH" || return 1
   else
     git -C "$repo_dir" checkout --no-track -b "$BRANCH" "$remote_ref" || return 1

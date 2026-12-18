@@ -73,7 +73,15 @@ bash scripts/sync_skill_links.sh
 
 **如何更新或卸载？**
 
-通过安装器安装的用户可以运行 `skills_man install` 更新。卸载前先运行 `skills_man uninstall --dry-run` 查看将移除的内容。**卸载会删除安装目录**，请先保存自己的修改，确认范围后再运行 `skills_man uninstall`。
+平时运行 `skills_man install` 即可更新。如果旧版提示无法快进更新或历史不相关，重新运行本文开头的安装命令一次即可迁移。手动克隆的用户可在项目根目录运行以下命令。
+
+```bash
+curl -fsSL "https://f.shine-shy.com/skills_man.sh" | bash -s -- --install-dir "$PWD"
+```
+
+自动迁移仅适用于没有本地改动的官方旧版 `main`。如果有自己的提交、改动或自定义技能名称，请保留原目录，用 `--install-dir` 指定新目录安装。需要保留技能名称时加上 `--name` 和原前缀。
+
+卸载前先运行 `skills_man uninstall --dry-run` 查看将移除的内容。**卸载会删除安装目录**，请先保存自己的修改，确认范围后再运行 `skills_man uninstall`。
 
 **能否只做分析或检查？**
 
