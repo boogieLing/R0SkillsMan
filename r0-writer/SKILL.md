@@ -1,6 +1,6 @@
 ---
 name: r0-writer
-description: Projectized long-form writing skill for WeChat articles, technical analysis, tutorials, product writeups, and industry commentary. Use when Codex needs to turn notes, briefs, links, PDFs, transcripts, outlines, or rough drafts into article deliverables such as `outline.md`, `style.md`, `draft.md`, `notes.md`, and publication-ready Markdown. Trigger for requests such as 写公众号文章, 写长文, 续写, 扩写, 改写成文章, 按我的风格写, 整理素材成稿, 补大纲, 改稿, or building article assets inside `./writing`.
+description: Projectized long-form writing skill for WeChat articles, technical analysis, tutorials, product writeups, and industry commentary. Use when Codex needs to turn notes, briefs, links, PDFs, transcripts, outlines, or rough drafts into article deliverables such as `outline.md`, `style.md`, `draft.md`, `notes.md`, and publication-ready Markdown. Trigger for requests such as 写公众号文章, 写长文, 续写, 扩写, 改写成文章, 按我的风格写, 整理素材成稿, 补大纲, 改稿, or preparing article assets in an existing writing project.
 ---
 
 # r0-writer
@@ -86,14 +86,14 @@ WORKFLOW
 
 2. Rebuild the article workspace.
    - Read `references/writing-workflow.md` before touching project files.
-   - If working inside `./writing`, follow the live project layout and commands there.
+   - Use the writing project selected by the user. Respect its existing layout, templates and commands.
    - Prefer the article directory structure:
      - `draft.md`
      - `outline.md`
      - `notes.md`
      - `style.md`
      - `metadata.yaml`
-   - For a brand new article in the live project, prefer:
+   - For a new article, use this command only when the project provides the script:
 
 ```bash
 ./scripts/new-article.sh "文章标题"
@@ -165,7 +165,7 @@ STYLE PRESET SELECTION
 - `general观点长文`
   - blend concrete observation + argument + restrained personal judgment
 
-If working in `./writing`, reuse these live presets when relevant:
+Reuse project style presets when present. Common examples include:
 - `templates/style-presets/technical-tutorial.md`
 - `templates/style-presets/computer-research.md`
 - `templates/style-presets/industry-analysis.md`
@@ -184,7 +184,7 @@ ARTICLE ASSET RULES
   - reference only `.svg` in the article body
 - Record diagram status in `notes.md`.
 - For article illustrations, use the project SOP rather than ad hoc prompting.
-- When working inside the live writing project, consult:
+- If the project supplies these guides, consult them:
   - `docs/流程图双生成SOP.md`
   - `docs/文章配图生成SOP.md`
 

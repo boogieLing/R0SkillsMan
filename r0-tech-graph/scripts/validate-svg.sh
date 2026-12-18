@@ -269,13 +269,12 @@ fi
 # Check 7: rsvg-convert validation
 echo -n "Running rsvg-convert validation... "
 if command -v rsvg-convert &> /dev/null; then
-    if rsvg-convert "$SVG_FILE" -o /tmp/test-output.png 2>/dev/null; then
+    if rsvg-convert "$SVG_FILE" >/dev/null 2>&1; then
         echo -e "${GREEN}✓ Pass${NC}"
-        rm -f /tmp/test-output.png
     else
         echo -e "${RED}✗ Fail${NC}"
         echo "rsvg-convert error:"
-        rsvg-convert "$SVG_FILE" -o /tmp/test-output.png 2>&1 || true
+        rsvg-convert "$SVG_FILE" >/dev/null || true
         FAILURES=$((FAILURES + 1))
     fi
 else

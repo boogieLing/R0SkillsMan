@@ -105,7 +105,7 @@ python3 ./scripts/generate-from-template.py architecture ./output/arch.svg \
 
 ```bash
 ./scripts/validate-svg.sh ./output/arch.svg
-rsvg-convert ./output/arch.svg -o /tmp/r0-tech-graph-test.png
+rsvg-convert ./output/arch.svg -o ./output/arch.png
 ```
 
 ### Wrap final HTML

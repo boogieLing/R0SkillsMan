@@ -2,13 +2,9 @@
 
 ## 1. Primary Project Context
 
-The live article system sits at:
+Use the article directory or project root chosen for the task. Resolve template and asset paths relative to that project. Follow existing conventions when present.
 
-- `./writing`
-
-When the task happens inside that project, follow its real file layout and scripts first.
-
-Key live files:
+Optional project files:
 
 - `README.md`
 - `templates/article/draft.md`
@@ -34,7 +30,7 @@ articles/YYYY-MM-DD-title/
 └─ assets/
 ```
 
-If a new article needs to be created in the live project, prefer:
+For a new article, use this command if the project provides it:
 
 ```bash
 ./scripts/new-article.sh "文章标题"
@@ -125,7 +121,7 @@ For technical or research-heavy pieces:
 - publish only `.svg`
 - record diagram status in `notes.md`
 
-When in the live writing project, consult:
+Consult these project guides if present:
 
 - `docs/流程图双生成SOP.md`
 
@@ -142,7 +138,7 @@ Default visual direction:
 - semantic colors, not decorative rainbow noise
 - no unnecessary text inside generated images
 
-When in the live writing project, consult:
+Consult these project guides if present:
 
 - `docs/文章配图生成SOP.md`
 

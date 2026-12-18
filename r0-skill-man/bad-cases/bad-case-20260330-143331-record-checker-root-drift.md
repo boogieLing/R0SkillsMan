@@ -1,4 +1,4 @@
-context: 在 `2026-03-30` 巡检中，执行 `python3 ./r0/submit/scripts/check_r0_skill_record_dirs.py --repo-root .` 时，脚本直接返回“未找到 r0-* skill 文件”。
+context: 在 `2026-03-30` 巡检中，执行 `python3 r0/submit/scripts/check_r0_skill_record_dirs.py --repo-root .` 时，脚本直接返回“未找到 r0-* skill 文件”。
 expected: checker 应能在真实 skill 根目录上扫描 `r0-*/SKILL.md`，并校验 shared contract、本地记录路径和结果卡片约束。
 actual: 脚本把 `SKILLS_ROOT` 固定为 `Path(__file__).resolve().parents[2]`，实际落在 `./r0/`，导致根目录错位；同时传入的 `--repo-root` 参数完全未被消费。
 root_cause: checker 依赖硬编码层级推断仓库根目录，且 CLI 参数设计与实现脱节，导致脚本无法在源仓库或镜像仓库中可靠自举。

@@ -18,7 +18,8 @@
 - 若目标项目已存在历史目录 `r0-xxx/`，在写入新目录前必须先执行一次自动迁移：
 
 ```bash
-python3 $HOME/.codex/skills/r0-submit/scripts/migrate_r0_record_dirs.py --repo-root .
+# 若技能安装在其他位置，可将 R0_SUBMIT_SKILL_DIR 指向实际的 r0-submit 目录。
+python3 "${R0_SUBMIT_SKILL_DIR:-${CODEX_SKILLS_DIR:-${CODEX_HOME:-$HOME/.codex}/skills}/r0-submit}/scripts/migrate_r0_record_dirs.py" --repo-root .
 ```
 
 - 迁移原则：

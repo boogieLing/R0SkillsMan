@@ -12,7 +12,6 @@ SYNC_COUNT=0
 PREFIX=""
 declare -a SKILL_DIRS=()
 declare -a SOURCE_SKILLS=()
-declare -a PULL_REMOTE_CANDIDATES=()
 
 contains_item() {
   local needle="$1"
@@ -26,67 +25,6 @@ contains_item() {
   return 1
 }
 
-get_remote_url() {
-  case "$1" in
-    github)
-      printf '%s' "${R0_REMOTE_URL_GITHUB:-https://github.com/boogieLing/R0SkillsMan.git}"
-      ;;
-    mirror-a|mirror-a-legacy)
-      printf '%s' "${R0_REMOTE_URL_MIRROR_A:-${R0_REMOTE_URL_MIRROR_A_LEGACY:-https://github.com/boogieLing/R0SkillsMan.git}}"
-      ;;
-    origin)
-      printf '%s' "${R0_REMOTE_URL_ORIGIN:-https://github.com/boogieLing/R0SkillsMan.git}"
-      ;;
-    mirror-b)
-      printf '%s' "${R0_REMOTE_URL_MIRROR_B:-https://github.com/boogieLing/R0SkillsMan.git}"
-      ;;
-    *)
-      return 1
-      ;;
-  esac
-}
-
-ensure_repo_remotes() {
-  local name url
-  for name in github mirror-a-legacy origin mirror-b; do
-    url="$(get_remote_url "$name")"
-    if git -C "$ROOT_DIR" remote get-url "$name" >/dev/null 2>&1; then
-      git -C "$ROOT_DIR" remote set-url "$name" "$url"
-    else
-      git -C "$ROOT_DIR" remote add "$name" "$url"
-    fi
-  done
-}
-
-current_branch() {
-  git -C "$ROOT_DIR" rev-parse --abbrev-ref HEAD
-}
-
-update_repo_with_fallback() {
-  local branch remote remote_ref
-  branch="$(current_branch)"
-  if [[ "$branch" == "HEAD" ]]; then
-    echo "当前处于 detached HEAD，无法执行 --pull 更新。" >&2
-    exit 5
-  fi
-
-  ensure_repo_remotes
-  PULL_REMOTE_CANDIDATES=(github mirror-a-legacy origin mirror-b)
-  for remote in "${PULL_REMOTE_CANDIDATES[@]}"; do
-    remote_ref="refs/remotes/$remote/$branch"
-    echo "fetch_attempt_remote=$remote"
-    if git -C "$ROOT_DIR" fetch --prune "$remote" "+refs/heads/$branch:$remote_ref"; then
-      echo "selected_remote=$remote"
-      git -C "$ROOT_DIR" merge --ff-only "$remote_ref"
-      return
-    fi
-    echo "fetch_attempt_failed=$remote" >&2
-  done
-
-  echo "所有远端 fetch 均失败: ${PULL_REMOTE_CANDIDATES[*]}" >&2
-  exit 6
-}
-
 usage() {
   cat <<'EOF'
 用法:
@@ -94,8 +32,8 @@ usage() {
 
 说明:
   - 默认仅重建软链接，不执行 git pull
-  - --pull: 先按 github -> mirror-a-legacy -> origin -> mirror-b 更新当前分支，再同步软链接
-  - 自动探测当前 skill 前缀，例如 r0 / demo / ouo
+  - --pull: 从 GitHub 快进更新当前分支，再同步软链接
+  - 自动探测当前 skill 前缀，例如 r0 / demo
   - 若检测到当前仓库只包含部分 <prefix>-* skills，脚本会默认阻断，避免把已有链接切到错误来源
   - --allow-partial: 明确允许在部分技能镜像上执行，仅建议在你确认目标行为时使用
 
@@ -103,10 +41,6 @@ usage() {
   CODEX_SKILLS_DIR   覆盖 Codex 目标目录（默认: ~/.codex/skills）
   CLAUDE_SKILLS_DIR  覆盖 Claude 目标目录（默认: ~/.claude/skills）
   R0_REMOTE_URL_GITHUB       覆盖 github 仓库地址
-  R0_REMOTE_URL_MIRROR_A        覆盖 mirror-a-legacy 仓库地址
-  R0_REMOTE_URL_MIRROR_A_LEGACY  覆盖 mirror-a-legacy 仓库地址
-  R0_REMOTE_URL_ORIGIN       覆盖 origin 仓库地址
-  R0_REMOTE_URL_MIRROR_B       覆盖 mirror-b 仓库地址
 EOF
 }
 
@@ -268,7 +202,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ "$WITH_PULL" == "true" ]]; then
-  update_repo_with_fallback
+  bash "$ROOT_DIR/scripts/pull_skills.sh"
 fi
 
 detect_prefix

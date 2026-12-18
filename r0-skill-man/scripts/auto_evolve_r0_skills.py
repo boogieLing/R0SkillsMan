@@ -12,6 +12,7 @@ This script intentionally avoids high-risk content rewrites.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 from dataclasses import dataclass
@@ -20,8 +21,12 @@ from typing import Dict, Iterable, List, Set, Tuple
 
 from shared_contract_checks import validate_skill_contract
 
-GEN_OPENAI_YAML = (Path.home() / ".codex/skills/.system/skill-creator/scripts/generate_openai_yaml.py")
-QUICK_VALIDATE = (Path.home() / ".codex/skills/.system/skill-creator/scripts/quick_validate.py")
+REPO_ROOT = Path(__file__).resolve().parents[2]
+CODEX_HOME = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser()
+CODEX_SKILLS = Path(os.environ.get("CODEX_SKILLS_DIR") or CODEX_HOME / "skills").expanduser()
+CREATOR_SCRIPTS = CODEX_SKILLS / ".system" / "skill-creator" / "scripts"
+GEN_OPENAI_YAML = CREATOR_SCRIPTS / "generate_openai_yaml.py"
+QUICK_VALIDATE = CREATOR_SCRIPTS / "quick_validate.py"
 ALLOWED_FRONTMATTER_KEYS = {"name", "description", "license", "allowed-tools", "metadata"}
 MAX_SKILL_NAME_LENGTH = 64
 VALIDATION_FALLBACK_NOTES: Set[str] = set()
@@ -140,6 +145,8 @@ def generate_openai_yaml(skill_dir: Path, skill_name: str, dry_run: bool) -> Tup
         "--interface",
         f"default_prompt={default_prompt}",
     ]
+    if not GEN_OPENAI_YAML.is_file():
+        return False, "修复 agents/openai.yaml 需要先安装 skill-creator"
     if dry_run:
         return True, "dry-run: 计划重建 agents/openai.yaml"
 
@@ -151,6 +158,9 @@ def generate_openai_yaml(skill_dir: Path, skill_name: str, dry_run: bool) -> Tup
 
 
 def quick_validate(skill_dir: Path) -> Tuple[bool, str]:
+    if not QUICK_VALIDATE.is_file():
+        VALIDATION_FALLBACK_NOTES.add("未安装 skill-creator，已使用内建 frontmatter 校验")
+        return fallback_quick_validate(skill_dir)
     cmd = ["python3", str(QUICK_VALIDATE), str(skill_dir)]
     completed = subprocess.run(cmd, capture_output=True, text=True)
     output = completed.stdout.strip() or completed.stderr.strip() or "无输出"
@@ -245,20 +255,12 @@ def main() -> int:
     parser.add_argument(
         "--roots",
         nargs="+",
-        default=[
-            str(Path.home() / ".codex/skills"),
-            str(Path.home() / ".agents/skills"),
-            ".",
-        ],
+        default=[str(CODEX_SKILLS), str(Path.home() / ".agents" / "skills"), str(REPO_ROOT)],
         help="Skill roots to scan.",
     )
     parser.add_argument("--prefix", default="r0-", help="Skill folder prefix filter.")
     parser.add_argument("--dry-run", action="store_true", help="Plan only, do not modify files.")
     args = parser.parse_args()
-
-    if not GEN_OPENAI_YAML.exists() or not QUICK_VALIDATE.exists():
-        print("[ERROR] 依赖脚本缺失，无法执行自动进化。")
-        return 1
 
     roots = expand_roots(args.roots)
     skills = discover_skills(roots, args.prefix)

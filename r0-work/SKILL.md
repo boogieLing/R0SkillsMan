@@ -193,11 +193,13 @@ LANGUAGE-SPECIFIC REFERENCES (MANDATORY)
 After identifying the programming language and project type,
 you MUST use progressive loading for references under:
 
-    $HOME/.codex/skills/r0-work/references/{language}/
+    references/{language}/  (relative to this SKILL.md)
 
 Where:
 - {language} is the identified primary implementation language
   (e.g. golang, python)
+
+For custom installations, set `R0_WORK_SKILL_DIR` to the folder containing this SKILL.md before running the helper commands.
 
 Progressive loading rules:
 1. Load `references/{language}/README.md` first.
@@ -447,9 +449,9 @@ Step 5.5: Compile / Verify / Control / Auto-Repair Loop
 Step 6: Method Comment Gate (MANDATORY)
 --------------------------------
 - Before verification, run method-header comment check in project root:
-  - `python3 $HOME/.codex/skills/r0-work/scripts/ensure_method_comments.py --scope changed`
+  - `python3 "${R0_WORK_SKILL_DIR:-${CODEX_SKILLS_DIR:-${CODEX_HOME:-$HOME/.codex}/skills}/r0-work}/scripts/ensure_method_comments.py" --scope changed`
 - If missing comments are found, you MUST auto-fix before proceeding:
-  - `python3 $HOME/.codex/skills/r0-work/scripts/ensure_method_comments.py --scope changed --apply`
+  - `python3 "${R0_WORK_SKILL_DIR:-${CODEX_SKILLS_DIR:-${CODEX_HOME:-$HOME/.codex}/skills}/r0-work}/scripts/ensure_method_comments.py" --scope changed --apply`
 - The gate enforces: each changed function/method declaration MUST have header comments.
 - If a language/file type is unsupported by the script, perform manual completion and record it in summary.
 - After auto-fix, review TODO placeholders and replace them with meaningful Chinese comments.
@@ -462,7 +464,7 @@ Failure policy:
 Step 6.5: Internal Logic Comment Gate (MANDATORY)
 --------------------------------
 - After method-header comments are complete, check whether changed files still lack method-internal logic comments:
-  - `python3 $HOME/.codex/skills/r0-work/scripts/ensure_logic_comments.py --scope changed`
+  - `python3 "${R0_WORK_SKILL_DIR:-${CODEX_SKILLS_DIR:-${CODEX_HOME:-$HOME/.codex}/skills}/r0-work}/scripts/ensure_logic_comments.py" --scope changed`
 - This gate targets functions that are long enough or branch-heavy enough to require in-method explanation.
 - If the script reports missing logic comments, you MUST manually add meaningful Chinese comments before verification.
 - These comments must explain decision points, invariants, fallback branches, lifecycle cleanup, performance-sensitive paths, cache invalidation, render throttling, and security/compliance checks where applicable.
@@ -497,7 +499,7 @@ Failure policy:
 Step 6.8: Method Complexity Gate (MANDATORY)
 --------------------------------
 - Before verification, check method length, branch complexity, and nesting depth in changed files:
-  - `python3 $HOME/.codex/skills/r0-work/scripts/check_method_complexity.py --scope changed`
+  - `python3 "${R0_WORK_SKILL_DIR:-${CODEX_SKILLS_DIR:-${CODEX_HOME:-$HOME/.codex}/skills}/r0-work}/scripts/check_method_complexity.py" --scope changed`
 - Default gate intent:
   - overlong methods are suspicious
   - branch-heavy methods need refactor or explicit justification
@@ -596,7 +598,7 @@ Purpose:
 Step 11: Git Hygiene
 --------------------------------
 - Before ignore/staging cleanup, auto-migrate legacy local record directories:
-  - `python3 $HOME/.codex/skills/r0-submit/scripts/migrate_r0_record_dirs.py --repo-root .`
+  - `python3 "${R0_SUBMIT_SKILL_DIR:-${CODEX_SKILLS_DIR:-${CODEX_HOME:-$HOME/.codex}/skills}/r0-submit}/scripts/migrate_r0_record_dirs.py" --repo-root .`
 - The summary file and path `./r0/work` is for LOCAL reference only.
 - Ensure `.gitignore` contains `r0/` and legacy compatibility rule `r0-*/` (automatic, not just a reminder):
   - `touch .gitignore`

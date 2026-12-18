@@ -14,11 +14,16 @@ from __future__ import annotations
 
 import argparse
 import filecmp
+import os
 import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Set, Tuple
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+CODEX_HOME = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser()
+CODEX_SKILLS = Path(os.environ.get("CODEX_SKILLS_DIR") or CODEX_HOME / "skills").expanduser()
 
 IGNORE_NAMES = {".DS_Store", "Thumbs.db", "__pycache__"}
 AUXILIARY_PATHS = ("shared", "scripts", ".gitignore")
@@ -454,10 +459,7 @@ def main() -> int:
     parser.add_argument(
         "--roots",
         nargs="+",
-        default=[
-            str(Path.home() / ".codex/skills"),
-            ".",
-        ],
+        default=[str(CODEX_SKILLS), str(REPO_ROOT)],
         help="Root directories that contain skills.",
     )
     parser.add_argument(

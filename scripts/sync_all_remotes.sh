@@ -46,10 +46,6 @@ resolve_python_bin() {
     command -v python3
     return 0
   fi
-  if command -v python3 >/dev/null 2>&1; then
-    command -v python3
-    return 0
-  fi
   if command -v python >/dev/null 2>&1; then
     command -v python
     return 0

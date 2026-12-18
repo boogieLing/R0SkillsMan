@@ -277,7 +277,7 @@ MCP tools:
 必要命令：
 
 ```bash
-python3 $HOME/.codex/skills/r0-submit/scripts/migrate_r0_record_dirs.py --repo-root .
+python3 "${R0_SUBMIT_SKILL_DIR:-${CODEX_SKILLS_DIR:-${CODEX_HOME:-$HOME/.codex}/skills}/r0-submit}/scripts/migrate_r0_record_dirs.py" --repo-root .
 touch .gitignore
 rg -n '^r0/$' .gitignore || printf '\nr0/\n' >> .gitignore
 rg -n '^r0-\*/$' .gitignore || printf 'r0-*/\n' >> .gitignore

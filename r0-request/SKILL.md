@@ -149,7 +149,7 @@ python3 r0-request/scripts/validate_request_doc.py "<文档路径>"
 - 执行前先自动迁移历史目录：
 
 ```bash
-python3 $HOME/.codex/skills/r0-submit/scripts/migrate_r0_record_dirs.py --repo-root .
+python3 "${R0_SUBMIT_SKILL_DIR:-${CODEX_SKILLS_DIR:-${CODEX_HOME:-$HOME/.codex}/skills}/r0-submit}/scripts/migrate_r0_record_dirs.py" --repo-root .
 ```
 
 - `./r0/request/` 仅用于本地需求文档，不允许进入版本控制。

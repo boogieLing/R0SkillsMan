@@ -11,9 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-DEFAULT_NAME = "ouo"
 SKIP_DIRS = {".git", ".hg", ".svn", "__pycache__"}
-HOME_PREFIXES = (str(Path.home()) + "/",)
 MAX_RESIDUALS = 50
 
 
@@ -42,10 +40,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--name",
-        help=(
-            "Target namespace prefix. Defaults to the sanitized Git user name; "
-            f"falls back to {DEFAULT_NAME!r}."
-        ),
+        help="Target namespace prefix. Defaults to the existing skill prefix.",
     )
     parser.add_argument(
         "--allow-dirty",
@@ -68,39 +63,6 @@ def normalize_name(raw: str) -> str:
     return value
 
 
-def run_git_config(repo_root: Path, key: str) -> str:
-    result = subprocess.run(
-        ["git", "-C", str(repo_root), "config", "--get", key],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        text=True,
-        check=False,
-    )
-    return result.stdout.strip()
-
-
-def detect_target_prefix(repo_root: Path, explicit_name: str | None) -> str:
-    candidates: list[str] = []
-    if explicit_name:
-        candidates.append(explicit_name)
-
-    user_name = run_git_config(repo_root, "user.name")
-    if user_name:
-        candidates.append(user_name)
-
-    user_email = run_git_config(repo_root, "user.email")
-    if user_email and "@" in user_email:
-        candidates.append(user_email.split("@", 1)[0])
-
-    candidates.append(DEFAULT_NAME)
-
-    for candidate in candidates:
-        normalized = normalize_name(candidate)
-        if normalized:
-            return normalized
-    return DEFAULT_NAME
-
-
 def detect_current_prefix(repo_root: Path) -> str:
     shared_dir = repo_root / "shared"
     for contract_file in sorted(shared_dir.glob("*-core-contract.md")):
@@ -117,7 +79,9 @@ def detect_current_prefix(repo_root: Path) -> str:
 
 def build_config(repo_root: Path, explicit_name: str | None) -> NamespaceConfig:
     current_prefix = detect_current_prefix(repo_root)
-    target_prefix = detect_target_prefix(repo_root, explicit_name)
+    target_prefix = normalize_name(explicit_name) if explicit_name is not None else current_prefix
+    if not target_prefix:
+        raise SystemExit("error: --name must contain letters or digits")
     current_repo_name = repo_root.name
     current_contract_name = f"{current_prefix}-core-contract.md"
     target_contract_name = f"{target_prefix}-core-contract.md"
@@ -208,8 +172,10 @@ def replace_placeholder_token(text: str, current: str, target: str) -> str:
 def apply_text_replacements(text: str, config: NamespaceConfig) -> str:
     updated = text
 
-    for home_prefix in HOME_PREFIXES:
-        updated = updated.replace(home_prefix, "$HOME/")
+    # Older copies can contain absolute home paths under the original namespace.
+    updated = re.sub(
+        rf"/(?:Users|home)/{re.escape(config.current_prefix)}/", "$HOME/", updated
+    )
 
     updated = updated.replace(config.current_contract_name, config.target_contract_name)
     updated = updated.replace(config.current_repo_name, config.target_repo_name)
@@ -372,10 +338,8 @@ def main() -> int:
     config = build_config(repo_root, args.name)
 
     if config.current_prefix == config.target_prefix:
-        print(
-            f"target prefix is already {config.target_prefix!r}; nothing to do",
-            file=sys.stderr,
-        )
+        print(f"current_prefix={config.current_prefix}")
+        print(f"target_prefix={config.target_prefix}")
         return 0
 
     ensure_safe_worktree(repo_root, args.allow_dirty)

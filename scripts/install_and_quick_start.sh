@@ -46,7 +46,6 @@ SELECTED_REMOTE=""
 declare -a QUICK_START_ARGS=()
 declare -a UNINSTALL_PATHS=()
 declare -a LINKED_REPO_CANDIDATES=()
-declare -a REMOTE_CANDIDATES=()
 
 if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
   UI_RESET=$'\033[0m'
@@ -72,24 +71,19 @@ parse_key() {
   printf '%s\n' "$text" | sed -n "s/^${key}=//p" | head -n 1
 }
 
+# The downloaded installer must work before the repository exists.
 get_remote_url() {
-  case "$1" in
-    github)
-      printf '%s' "${R0_REMOTE_URL_GITHUB:-https://github.com/boogieLing/R0SkillsMan.git}"
-      ;;
-    mirror-a|mirror-a-legacy)
-      printf '%s' "${R0_REMOTE_URL_MIRROR_A:-${R0_REMOTE_URL_MIRROR_A_LEGACY:-https://github.com/boogieLing/R0SkillsMan.git}}"
-      ;;
-    origin)
-      printf '%s' "${R0_REMOTE_URL_ORIGIN:-https://github.com/boogieLing/R0SkillsMan.git}"
-      ;;
-    mirror-b)
-      printf '%s' "${R0_REMOTE_URL_MIRROR_B:-https://github.com/boogieLing/R0SkillsMan.git}"
-      ;;
-    *)
-      return 1
-      ;;
-  esac
+  local name="$1" key url
+  [[ "$name" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]] || return 1
+  key="R0_REMOTE_URL_$(printf '%s' "$name" | tr '[:lower:]-' '[:upper:]_')"
+  url="${!key:-}"
+  if [[ -z "$url" && "$name" == "github" ]]; then
+    url="https://github.com/boogieLing/R0SkillsMan.git"
+  elif [[ -z "$url" && -e "$INSTALL_DIR/.git" ]]; then
+    url="$(git -C "$INSTALL_DIR" remote get-url "$name" 2>/dev/null)" || return 1
+  fi
+  [[ -n "$url" && "$url" != -* ]] || return 1
+  printf '%s' "$url"
 }
 
 usage() {
@@ -101,7 +95,7 @@ usage() {
 
 说明:
   - 可直接通过 curl 管道执行，首次执行会先安装为 ~/.local/bin/skills_man 命令
-  - 默认先从 github/main 拉取；若无权限或失败，会立刻尝试 mirror-a-legacy、origin、mirror-b
+  - 默认只从 GitHub 公开仓库安装。可用 --remote 选择自行配置的来源。
   - 若直接从本地 skill 仓库执行脚本，默认复用当前仓库，兼容旧版直接执行方式
   - 若已存在旧 skill 软链，默认反推出旧安装仓库并复用
   - 若安装目录已有 skill 仓库，默认更新；可显式选择跳过或覆盖
@@ -110,7 +104,6 @@ usage() {
 
 默认值:
   remote      github
-              拉取失败时自动按 github -> mirror-a-legacy -> origin -> mirror-b 回退
   branch      main
   install-dir ~/.local/share/r0-skills
               直接本地仓库执行或检测到旧软链时，会自动复用对应仓库
@@ -121,7 +114,7 @@ usage() {
   curl -fsSL "https://f.shine-shy.com/skills_man.sh" | bash -s -- --name demo
   skills_man install --overwrite
   skills_man uninstall
-  curl -fsSL "https://f.shine-shy.com/skills_man.sh" | bash -s -- --remote mirror-b --install-dir ~/work/r0-skills --name demo
+  curl -fsSL "https://f.shine-shy.com/skills_man.sh" | bash -s -- --install-dir "$HOME/skills" --name demo
   bash scripts/install_and_quick_start.sh --dry-run
 
 可选环境变量:
@@ -131,23 +124,17 @@ usage() {
   CODEX_SKILLS_DIR       覆盖 Codex skill 目录
   CLAUDE_SKILLS_DIR      覆盖 Claude skill 目录
   R0_REMOTE_URL_GITHUB   覆盖 github 仓库地址
-  R0_REMOTE_URL_MIRROR_A    覆盖 mirror-a-legacy 仓库地址
-  R0_REMOTE_URL_MIRROR_A_LEGACY
-                         覆盖 mirror-a-legacy 仓库地址
-  R0_REMOTE_URL_ORIGIN   覆盖 origin 仓库地址
-  R0_REMOTE_URL_MIRROR_B   覆盖 mirror-b 仓库地址
+  R0_REMOTE_URL_<NAME>   自定义来源，名称转为大写并将连字符替换为下划线
+                         例如 --remote mirror 读取 R0_REMOTE_URL_MIRROR
 EOF
 }
 
 ensure_quick_start_arg() {
   local needle="$1"
   local item
-  for item in "${QUICK_START_ARGS[@]}"; do
-    if [[ "$item" == "$needle" ]]; then
-      return 0
-    fi
-  done
-  QUICK_START_ARGS+=("$needle")
+  if ! quick_start_has_arg "$needle"; then
+    QUICK_START_ARGS+=("$needle")
+  fi
 }
 
 quick_start_has_arg() {
@@ -164,37 +151,15 @@ quick_start_has_arg() {
   return 1
 }
 
-ensure_remote_known() {
-  if ! get_remote_url "$REMOTE" >/dev/null; then
-    echo "未知远端: $REMOTE" >&2
-    echo "可用远端: github / mirror-a-legacy / mirror-a / origin / mirror-b" >&2
+resolve_install_source() {
+  if ! REMOTE_URL="$(get_remote_url "$REMOTE")"; then
+    echo "找不到指定来源，请检查 --remote 名称和对应的 R0_REMOTE_URL_<NAME> 配置。" >&2
     exit 1
   fi
-}
-
-build_remote_candidates() {
-  local name existing item
-  REMOTE_CANDIDATES=()
-  for name in "$REMOTE" github mirror-a-legacy origin mirror-b; do
-    get_remote_url "$name" >/dev/null || continue
-    existing="false"
-    if (( ${#REMOTE_CANDIDATES[@]} > 0 )); then
-      for item in "${REMOTE_CANDIDATES[@]}"; do
-        if [[ "$item" == "$name" ]]; then
-          existing="true"
-          break
-        fi
-      done
-    fi
-    if [[ "$existing" == "false" ]]; then
-      REMOTE_CANDIDATES+=("$name")
-    fi
-  done
-}
-
-remote_candidates_text() {
-  build_remote_candidates
-  printf '%s' "${REMOTE_CANDIDATES[*]}"
+  git check-ref-format "refs/heads/$BRANCH" >/dev/null && [[ "$BRANCH" != -* ]] || {
+    echo "无效的分支名称。" >&2
+    exit 1
+  }
 }
 
 resolve_path() {
@@ -275,7 +240,7 @@ $status_output
    curl -fsSL "$INSTALLER_URL" | bash -s -- --allow-dirty
 
 说明:
-- 这不是远端拉取失败；remote fallback 已经选中 selected_remote=${SELECTED_REMOTE:-$REMOTE}
+- 已从 $REMOTE 拉取代码，请先处理本地改动。
 - 默认阻断是为了避免 init_skill_namespace.py 在 dirty worktree 上批量改写文件。
 EOF
 }
@@ -354,8 +319,6 @@ detect_default_install_dir() {
 
 install_command_tool() {
   local source_script
-  mkdir -p "$(dirname "$COMMAND_PATH")"
-
   if [[ "$DRY_RUN" == "true" ]]; then
     echo "command_action=install"
     echo "command_path=$COMMAND_PATH"
@@ -363,6 +326,7 @@ install_command_tool() {
     return
   fi
 
+  mkdir -p "$(dirname "$COMMAND_PATH")"
   source_script="${BASH_SOURCE[0]:-}"
   if [[ -n "$source_script" && -f "$source_script" ]]; then
     cp "$source_script" "$COMMAND_PATH"
@@ -384,72 +348,31 @@ install_command_tool() {
   esac
 }
 
-ensure_repo_remotes() {
-  local repo_dir="$1"
-  local name url
-  for name in github mirror-a-legacy origin mirror-b; do
-    url="$(get_remote_url "$name")"
-    if git -C "$repo_dir" remote get-url "$name" >/dev/null 2>&1; then
-      git -C "$repo_dir" remote set-url "$name" "$url"
-    else
-      git -C "$repo_dir" remote add "$name" "$url"
-    fi
-  done
-}
-
 clone_repo() {
-  local repo_dir="$1"
-  local remote_name remote_url tmp_clone
+  local repo_dir="$1" tmp_clone
   mkdir -p "$(dirname "$repo_dir")"
-  build_remote_candidates
-  for remote_name in "${REMOTE_CANDIDATES[@]}"; do
-    remote_url="$(get_remote_url "$remote_name")"
-    tmp_clone="${repo_dir}.tmp.${remote_name}.$$"
-    rm -rf "$tmp_clone"
-    echo "clone_attempt_remote=$remote_name"
-    if git clone --origin "$remote_name" --branch "$BRANCH" "$remote_url" "$tmp_clone"; then
-      mv "$tmp_clone" "$repo_dir"
-      SELECTED_REMOTE="$remote_name"
-      REMOTE="$remote_name"
-      ensure_repo_remotes "$repo_dir"
-      echo "selected_remote=$remote_name"
-      return 0
-    fi
-    echo "clone_attempt_failed=$remote_name" >&2
-    rm -rf "$tmp_clone"
-  done
-  echo "所有远端 clone 均失败: ${REMOTE_CANDIDATES[*]}" >&2
-  exit 1
+  tmp_clone="$(mktemp -d "${repo_dir}.tmp.XXXXXXXX")"
+  echo "clone_attempt_remote=$REMOTE"
+  if ! git clone --origin "$REMOTE" --branch "$BRANCH" -- "$REMOTE_URL" "$tmp_clone"; then
+    rm -rf -- "$tmp_clone"
+    return 1
+  fi
+  mv "$tmp_clone" "$repo_dir" || return 1
+  SELECTED_REMOTE="$REMOTE"
 }
 
 update_repo() {
-  local repo_dir="$1"
-  local remote_name remote_ref
-  ensure_repo_remotes "$repo_dir"
-  build_remote_candidates
-  SELECTED_REMOTE=""
-  for remote_name in "${REMOTE_CANDIDATES[@]}"; do
-    remote_ref="refs/remotes/$remote_name/$BRANCH"
-    echo "fetch_attempt_remote=$remote_name"
-    if git -C "$repo_dir" fetch --prune "$remote_name" "+refs/heads/$BRANCH:$remote_ref"; then
-      SELECTED_REMOTE="$remote_name"
-      REMOTE="$remote_name"
-      echo "selected_remote=$remote_name"
-      break
-    fi
-    echo "fetch_attempt_failed=$remote_name" >&2
-  done
-  if [[ -z "$SELECTED_REMOTE" ]]; then
-    echo "所有远端 fetch 均失败: ${REMOTE_CANDIDATES[*]}" >&2
-    exit 1
-  fi
-  remote_ref="refs/remotes/$SELECTED_REMOTE/$BRANCH"
+  local repo_dir="$1" remote_ref="refs/remotes/$REMOTE/$BRANCH"
+  # Fetch the selected source without rewriting any existing remote URLs.
+  echo "fetch_attempt_remote=$REMOTE"
+  git -C "$repo_dir" fetch "$REMOTE_URL" "+refs/heads/$BRANCH:$remote_ref" || return 1
   if git -C "$repo_dir" show-ref --verify --quiet "refs/heads/$BRANCH"; then
-    git -C "$repo_dir" checkout "$BRANCH"
+    git -C "$repo_dir" checkout "$BRANCH" || return 1
   else
-    git -C "$repo_dir" checkout -B "$BRANCH" --track "$SELECTED_REMOTE/$BRANCH"
+    git -C "$repo_dir" checkout --no-track -b "$BRANCH" "$remote_ref" || return 1
   fi
-  git -C "$repo_dir" merge --ff-only "$remote_ref"
+  git -C "$repo_dir" merge --ff-only "$remote_ref" || return 1
+  SELECTED_REMOTE="$REMOTE"
 }
 
 overwrite_repo() {
@@ -489,18 +412,18 @@ prepare_repo() {
         ;;
       skip)
         echo "install_skipped=$repo_dir"
-        return 1
+        exit 0
         ;;
     esac
     return 0
   fi
 
-  if [[ -e "$repo_dir" && ! -d "$repo_dir/.git" ]]; then
+  if [[ -e "$repo_dir" && ! -e "$repo_dir/.git" ]]; then
     echo "安装目录已存在且不是 Git 仓库: $repo_dir" >&2
     exit 1
   fi
 
-  if [[ -d "$repo_dir/.git" ]]; then
+  if [[ -e "$repo_dir/.git" ]]; then
     update_repo "$repo_dir"
   else
     clone_repo "$repo_dir"
@@ -509,17 +432,12 @@ prepare_repo() {
 
 print_plan() {
   local repo_dir="$1"
-  local remote_url
-  remote_url="$(get_remote_url "$REMOTE")"
-  build_remote_candidates
   echo "mode=dry-run"
   echo "action=$ACTION"
   echo "command_path=$COMMAND_PATH"
   echo "installer_url=$INSTALLER_URL"
   echo "remote=$REMOTE"
-  echo "remote_fallback_order=${REMOTE_CANDIDATES[*]}"
   echo "branch=$BRANCH"
-  echo "remote_url=$remote_url"
   echo "install_dir=$repo_dir"
   echo "install_dir_selection=$INSTALL_DIR_SELECTION"
   echo "install_dir_explicit=$INSTALL_DIR_EXPLICIT"
@@ -531,15 +449,13 @@ print_plan() {
     else
       echo "repo_action=update"
     fi
-  elif [[ -d "$repo_dir/.git" ]]; then
+  elif [[ -e "$repo_dir/.git" ]]; then
     echo "repo_action=update_existing_git"
-    echo "fetch_fallback=try ${REMOTE_CANDIDATES[*]}"
     echo "fetch_cmd=git -C $repo_dir fetch --prune <remote> +refs/heads/$BRANCH:refs/remotes/<remote>/$BRANCH"
     echo "checkout_cmd=git -C $repo_dir checkout $BRANCH"
     echo "merge_cmd=git -C $repo_dir merge --ff-only refs/remotes/<selected_remote>/$BRANCH"
   else
     echo "repo_action=clone"
-    echo "clone_fallback=try ${REMOTE_CANDIDATES[*]}"
     echo "clone_cmd=git clone --origin <remote> --branch $BRANCH <remote_url> $repo_dir"
   fi
   echo "quick_start_cmd=bash $repo_dir/scripts/quick_start.sh ${QUICK_START_ARGS[*]}"
@@ -804,7 +720,7 @@ case "$ACTION" in
     ;;
 esac
 
-ensure_remote_known
+resolve_install_source
 
 if [[ "$DRY_RUN" == "true" ]]; then
   if [[ "$SELF_INSTALL" == "true" ]]; then
@@ -824,7 +740,7 @@ if [[ "$SELF_INSTALL" == "true" ]]; then
   install_command_tool
 fi
 
-prepare_repo "$INSTALL_DIR" || exit 0
+prepare_repo "$INSTALL_DIR"
 
 if [[ ! -x "$INSTALL_DIR/scripts/quick_start.sh" ]]; then
   echo "未找到 quick_start.sh: $INSTALL_DIR/scripts/quick_start.sh" >&2

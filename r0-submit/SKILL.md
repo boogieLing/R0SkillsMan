@@ -35,34 +35,36 @@ REQUIRED FLOW
 
 ================================================================================
 
+Resolve scripts relative to this skill directory. For a custom installation, set `R0_SUBMIT_SKILL_DIR` to the directory containing this file.
+
 1. Run local record migration first when needed:
 
 ```bash
-python3 "${R0_SUBMIT_SKILL_DIR:-$HOME/.codex/skills/r0-submit}/scripts/migrate_r0_record_dirs.py" --repo-root .
+python3 "${R0_SUBMIT_SKILL_DIR:-${CODEX_SKILLS_DIR:-${CODEX_HOME:-$HOME/.codex}/skills}/r0-submit}/scripts/migrate_r0_record_dirs.py" --repo-root .
 ```
 
 2. Prepare or refresh a submit record:
 
 ```bash
-python3 "${R0_SUBMIT_SKILL_DIR:-$HOME/.codex/skills/r0-submit}/scripts/prepare_submit_record.py" --repo-root .
+python3 "${R0_SUBMIT_SKILL_DIR:-${CODEX_SKILLS_DIR:-${CODEX_HOME:-$HOME/.codex}/skills}/r0-submit}/scripts/prepare_submit_record.py" --repo-root .
 ```
 
 3. For a no-commit rehearsal, prefer:
 
 ```bash
-python3 "${R0_SUBMIT_SKILL_DIR:-$HOME/.codex/skills/r0-submit}/scripts/prepare_submit_dry_run.py" --repo-root .
+python3 "${R0_SUBMIT_SKILL_DIR:-${CODEX_SKILLS_DIR:-${CODEX_HOME:-$HOME/.codex}/skills}/r0-submit}/scripts/prepare_submit_dry_run.py" --repo-root .
 ```
 
 4. Before any real submit action, enforce scope validation with:
 
 ```bash
-python3 "${R0_SUBMIT_SKILL_DIR:-$HOME/.codex/skills/r0-submit}/scripts/check_r0push_scope.py" --repo-root .
+python3 "${R0_SUBMIT_SKILL_DIR:-${CODEX_SKILLS_DIR:-${CODEX_HOME:-$HOME/.codex}/skills}/r0-submit}/scripts/check_r0push_scope.py" --repo-root .
 ```
 
 5. If the submit should really proceed, prefer the fixed absolute-path tool created by quick start:
 
 ```bash
-$HOME/.local/bin/r0push fix "your commit message"
+"${LOCAL_BIN_DIR:-$HOME/.local/bin}/r0push" fix "your commit message"
 ```
 
 If `scripts/quick_start.sh` has already completed, this absolute path will be fixed to the synced skill tool. After namespace initialization, both the binary name and absolute path suffix will be renamed together with the chosen prefix.
